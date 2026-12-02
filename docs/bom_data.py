@@ -108,15 +108,16 @@ SECTIONS = [
          'Clearpath Robotics / WiBotic',
          'Husky UGV Wireless Charging Kit',
          1,
-         5000,
-         3000,
+         4800,
+         995,
          8000,
          'quote required',
-         'Clearpath store',
-         'https://store.clearpathrobotics.com/products/husky-ugv-wireless-charging-kit',
-         'The rover charges at its dock with nobody there, so a run stays fully autonomous. Clearpath shows the kit with no '
-         'price. Basis: other robot charging docks list at $995 (Hello Robot Stretch dock) to $4,800 (Deep Robotics Lynx '
-         'dock). The range is wide by design.'),
+         'maverickdrone.com',
+         'https://www.maverickdrone.com/products/charging-dock-s10-pro',
+         'The rover charges at its dock with nobody there, so a run stays fully autonomous. The kit has a WiBotic '
+         "transmitter in a weatherproof station, a receiver and mounts for the Husky, 300 W maximum. Clearpath's store shows "
+         'no price. Basis: the closest priced autonomous charging dock for a field robot, the Deep Robotics Lynx dock, '
+         '$4,800. Low: Hello Robot Stretch dock, $995. Ask Clearpath for a quote.'),
         ('Scanner mast',
          'Custom fabrication',
          'Aluminium extrusion mast and FARO mounting plate',
@@ -147,17 +148,19 @@ SECTIONS = [
          '$1,494.99 at Newegg (Corsair Vengeance) and a 4 TB WD_BLACK SN850X is $619.99 at Newegg. High: a faster CPU and a '
          '$2,216.99 memory kit. Memory prices are volatile at the time of writing.'),
         ('Industrial Ethernet switch',
-         'Various',
-         'DIN-rail managed switch with 10G SFP+ uplinks',
+         'Linovision',
+         'POE-SW716GM-10G, 16-port gigabit, 4 x 10G SFP+, DIN rail, L3 managed',
          1,
-         1200,
-         360,
-         2000,
-         'estimate',
-         'zoro.com',
-         'https://www.zoro.com',
-         "Connects the 13 fixed scanners and the workstation. Same item and basis as in GMR's sample BOM: an unbranded "
-         'industrial 10G switch at $358.99 and a managed industrial switch at $1,389.99.'),
+         649,
+         599,
+         820,
+         'list',
+         'linovision.com',
+         'https://global.linovision.com/products/poe-sw716gm-10g',
+         'Connects the 13 fixed scanners and the workstation; the 10G uplink carries the scan data to the workstation. '
+         'Linovision lists it at $649 (earlier listing) and $599 (back-order). High: the EU store price of EUR 749.99 with '
+         'duties, about $820. A non-PoE version or a Moxa / Kyland switch with the same ports is also suitable; those are '
+         'sold on quote.'),
         ('Network cabling',
          'Various',
          'Shielded outdoor Cat6, two 1000 ft boxes, with connectors',
@@ -192,23 +195,25 @@ SECTIONS = [
          800,
          'distributor',
          'zoro.com',
-         'https://www.zoro.com',
-         'Links the rover and its scanner to the hangar network. Zoro, $662.99.'),
+         'https://zoro.com/moxa-80211n-wireless-client-us-band-0-to-60c-awk-1137c-us/i/G4842637',
+         'Links the rover and its scanner to the hangar network. Zoro lists the AWK-1137C-US at $662.99 (Zoro # G4842637). '
+         'High: allowance for the wide-temperature -T version and antennas.'),
     ]),
     ('SAFETY AND CALIBRATION', [
         ('Wireless emergency stop',
          'FORT Robotics (or equivalent)',
          'Wireless E-Stop',
          1,
-         1500,
+         1320,
          350,
          3000,
          'quote required',
-         'automate.org',
-         'https://www.automate.org',
-         'Lets the crew stop the rover from anywhere in the hangar. The Husky also has an e-stop button on its body. There '
-         "is no public price. Same basis as GMR's sample BOM: a wired e-stop kit at $350 and a remote e-stop add-on at "
-         '$1,320.'),
+         'store.eddyfi.com',
+         'https://store.eddyfi.com/optional-remote-emergency-stop-probottm.html',
+         'Lets the crew stop the rover from anywhere in the hangar. The Husky also has an e-stop button on its body. FORT '
+         'sells its Wireless E-Stop on quote (Clearpath stocks it as a kit). Basis: the closest priced remote e-stop for a '
+         "mobile robot, Eddyfi's optional remote e-stop for the Probot, $1,320. Low: a wired e-stop kit, $350. High: a SIL 3 "
+         'handheld with a vehicle safety controller (engineer judgement).'),
         ('Registration targets',
          'Printed in house',
          'Coded checkerboard targets printed on 24 x 24 in aluminium composite, 160 pieces',

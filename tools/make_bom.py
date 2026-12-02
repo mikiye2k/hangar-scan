@@ -1,4 +1,5 @@
-"""Build docs/BOM_and_writeup.pdf: hardware BOM (with cost justifications in Notes) + system write-up.
+"""Build docs/BOM_and_writeup.pdf: hardware BOM (cost justifications in the Notes column) and the
+system write-up at the end, in the layout of GMR's sample BOM.
 
     python tools/make_bom.py
 """
@@ -10,26 +11,27 @@ from reportlab.lib import colors
 from reportlab.lib.pagesizes import landscape, letter
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
-from reportlab.platypus import (KeepTogether, PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table,
-                                TableStyle)
+from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "docs"))
 from bom_data import SECTIONS  # noqa: E402
 
 OUT = ROOT / "docs" / "BOM_and_writeup.pdf"
-TITLE = "Hangar Scan Challenge: hardware bill of materials and system write-up"
-FOOT = "Hangar Scan Challenge, GrayMatter Robotics (GMR). Candidate submission, ID WYECPU. Prices are estimates, not quotes."
+LINK = "https://mikiye2k--hangar-scan-web.us-east.modal.run"
+HEAD = ("Hangar Scan Challenge, GrayMatter Robotics (GMR). Submission by Mikiyas Tekie (ID WYECPU). "
+        "Prices are estimates, not quotes.")
 
 ss = getSampleStyleSheet()
-body = ParagraphStyle("b", parent=ss["BodyText"], fontName="Helvetica", fontSize=8.6, leading=11.2, spaceAfter=4)
-small = ParagraphStyle("s", parent=body, fontSize=6.9, leading=8.6, spaceAfter=0)
-cell = ParagraphStyle("c", parent=small, fontSize=7.4, leading=9.0)
-h1 = ParagraphStyle("h1", parent=ss["Heading1"], fontName="Helvetica-Bold", fontSize=16, leading=19, spaceAfter=4)
-h2 = ParagraphStyle("h2", parent=ss["Heading2"], fontName="Helvetica-Bold", fontSize=11, leading=14, spaceBefore=8, spaceAfter=3)
-h3 = ParagraphStyle("h3", parent=ss["Heading3"], fontName="Helvetica-Bold", fontSize=9.2, leading=12, spaceBefore=5, spaceAfter=2)
-GOLD = colors.HexColor("#a5780f")
+body = ParagraphStyle("b", parent=ss["BodyText"], fontName="Helvetica", fontSize=8.4, leading=11, spaceAfter=5)
+cell = ParagraphStyle("c", parent=body, fontSize=7.2, leading=8.9, spaceAfter=0)
+grey = ParagraphStyle("g", parent=cell, textColor=colors.HexColor("#555555"))
+hdr = ParagraphStyle("h", parent=cell, fontName="Helvetica-Bold", fontSize=6.8)
+h1 = ParagraphStyle("h1", parent=ss["Heading1"], fontName="Helvetica-Bold", fontSize=15, leading=18, spaceAfter=4)
+h2 = ParagraphStyle("h2", parent=ss["Heading2"], fontName="Helvetica-Bold", fontSize=10.5, leading=13, spaceBefore=7, spaceAfter=3)
+big = ParagraphStyle("big", parent=body, fontName="Helvetica-Bold", fontSize=13, leading=16)
 BAND = colors.HexColor("#f4ead2")
+NO_PUBLIC = {"estimate", "quote required"}
 
 
 def money(v):
@@ -40,182 +42,236 @@ def P(t, st=cell):
     return Paragraph(t, st)
 
 
-def footer(canvas, doc):
+def deco(canvas, doc):
     canvas.saveState()
     canvas.setFont("Helvetica", 6.5)
     canvas.setFillColor(colors.grey)
-    canvas.drawString(14 * mm, 8 * mm, FOOT)
-    canvas.drawRightString(landscape(letter)[0] - 14 * mm, 8 * mm, f"Page {doc.page}")
+    w, h = landscape(letter)
+    canvas.drawString(14 * mm, 7 * mm, HEAD)
+    canvas.drawRightString(w - 14 * mm, 7 * mm, f"Page {doc.page}")
     canvas.restoreState()
+
+
+def totals():
+    t = {"pt": 0, "lo": 0, "hi": 0, "n": 0, "np_n": 0, "np_v": 0}
+    for _, items in SECTIONS:
+        for it in items:
+            q, unit, lo, hi, basis = it[3], it[4], it[5], it[6], it[7]
+            t["pt"] += q * unit
+            t["lo"] += q * lo
+            t["hi"] += q * hi
+            t["n"] += 1
+            if basis in NO_PUBLIC:
+                t["np_n"] += 1
+                t["np_v"] += q * unit
+    return t
+
+
+def summary(t):
+    lab = ParagraphStyle("lab", parent=cell, fontSize=6.6, textColor=colors.HexColor("#555555"))
+    data = [[P("POINT ESTIMATE", lab), P("RANGE", lab), P("LINE ITEMS", lab), P("NO PUBLIC PRICE", lab)],
+            [P(money(t["pt"]), big), P(f"{money(t['lo'])} to {money(t['hi'])}", big), P(str(t["n"]), big),
+             P(f"{t['np_n']} lines, {100 * t['np_v'] / t['pt']:.0f}% of the value", big)]]
+    tb = Table(data, colWidths=[52 * mm, 78 * mm, 34 * mm, 86 * mm])
+    tb.setStyle(TableStyle([("BOX", (0, 0), (-1, -1), 0.4, colors.lightgrey),
+                            ("LINEAFTER", (0, 0), (-2, -1), 0.4, colors.lightgrey),
+                            ("TOPPADDING", (0, 0), (-1, -1), 3), ("BOTTOMPADDING", (0, 0), (-1, -1), 4)]))
+    return tb
 
 
 def bom_table():
     head = ["ITEM", "MAKE AND MODEL", "QTY", "UNIT PRICE", "EXTENDED", "BASIS", "SOURCE", "NOTES"]
-    rows = [[P(f"<b>{h}</b>", small) for h in head]]
-    style = [("LINEBELOW", (0, 0), (-1, 0), 0.8, colors.black), ("VALIGN", (0, 0), (-1, -1), "TOP"),
-             ("FONTSIZE", (0, 0), (-1, -1), 7), ("BOTTOMPADDING", (0, 0), (-1, -1), 3), ("TOPPADDING", (0, 0), (-1, -1), 3)]
-    tot, tlo, thi = 0, 0, 0
-    sub_rows = []
+    rows = [[P(h, hdr) for h in head]]
+    st = [("LINEBELOW", (0, 0), (-1, 0), 0.8, colors.black), ("VALIGN", (0, 0), (-1, -1), "TOP"),
+          ("TOPPADDING", (0, 0), (-1, -1), 3), ("BOTTOMPADDING", (0, 0), (-1, -1), 4)]
     for name, items in SECTIONS:
-        rows.append([P(f'<font color="#a5780f"><b>{name}</b></font>', cell)] + [""] * 7)
-        style.append(("SPAN", (0, len(rows) - 1), (-1, len(rows) - 1)))
-        s, slo, shi = 0, 0, 0
-        for item, model, q, unit, lo, hi, basis, src, url, notes in items:
-            ext = q * unit
-            s, slo, shi = s + ext, slo + q * lo, shi + q * hi
-            srcp = f'<link href="{url}"><font color="#a5780f">{src}</font></link>' if url else src
-            rows.append([P(item), P(model), P(str(q)), P(f"{money(unit)}<br/><font size=6>{money(lo)} to {money(hi)}</font>"),
-                         P(money(ext)), P(basis), P(srcp), P(notes)])
-            style.append(("LINEBELOW", (0, len(rows) - 1), (-1, len(rows) - 1), 0.25, colors.lightgrey))
-        rows.append([P(f"<b>Subtotal, {name.lower()}</b>"), "", "", "", P(f"<b>{money(s)}</b>"),
-                     P(f"Range {money(slo)} to {money(shi)}"), "", ""])
-        sub_rows.append(len(rows) - 1)
-        style += [("SPAN", (0, len(rows) - 1), (3, len(rows) - 1)), ("SPAN", (5, len(rows) - 1), (-1, len(rows) - 1)),
-                  ("BACKGROUND", (0, len(rows) - 1), (-1, len(rows) - 1), BAND)]
-        tot, tlo, thi = tot + s, tlo + slo, thi + shi
-    rows.append([P("<b>Total</b>"), "", "", "", P(f"<b>{money(tot)}</b>"), P(f"<b>Range {money(tlo)} to {money(thi)}</b>"), "", ""])
-    style += [("SPAN", (0, len(rows) - 1), (3, len(rows) - 1)), ("SPAN", (5, len(rows) - 1), (-1, len(rows) - 1)),
-              ("LINEABOVE", (0, len(rows) - 1), (-1, len(rows) - 1), 0.8, colors.black)]
-    widths = [37 * mm, 35 * mm, 11 * mm, 22 * mm, 19 * mm, 18 * mm, 30 * mm, 79 * mm]
-    t = Table(rows, colWidths=widths, repeatRows=1)
-    t.setStyle(TableStyle(style))
-    n_lines = sum(len(i) for _, i in SECTIONS)
-    return t, tot, tlo, thi, n_lines
+        rows.append([P(f'<font color="#a5780f"><b>{name}</b></font>')] + [""] * 7)
+        st.append(("SPAN", (0, len(rows) - 1), (-1, len(rows) - 1)))
+        s = slo = shi = 0
+        for item, make, model, q, unit, lo, hi, basis, src, url, notes in items:
+            s, slo, shi = s + q * unit, slo + q * lo, shi + q * hi
+            price = P(money(unit)) if lo == hi == unit else \
+                P(f"{money(unit)}<br/><font size=6 color='#555555'>{money(lo)} to {money(hi)}</font>")
+            srcp = P(f'<link href="{url}"><font color="#a5780f">{src}</font></link>' if url else src)
+            rows.append([P(item), [P(make), P(model, grey)], P(str(q)), price, P(money(q * unit)), P(basis), srcp, P(notes)])
+            st.append(("LINEBELOW", (0, len(rows) - 1), (-1, len(rows) - 1), 0.25, colors.lightgrey))
+        rows.append([P(f"<b>Subtotal, {name.lower()}</b>"), "", "", "", P(f"<b>{money(s)}</b>"), "",
+                     P(f"Range {money(slo)} to {money(shi)}"), ""])
+        r = len(rows) - 1
+        st += [("SPAN", (0, r), (3, r)), ("SPAN", (6, r), (-1, r)), ("BACKGROUND", (0, r), (-1, r), BAND)]
+    t = totals()
+    rows.append([P("<b>Total</b>"), "", "", "", P(f"<b>{money(t['pt'])}</b>"), "",
+                 P(f"<b>Range {money(t['lo'])} to {money(t['hi'])}</b>"), ""])
+    r = len(rows) - 1
+    st += [("SPAN", (0, r), (3, r)), ("SPAN", (6, r), (-1, r)), ("LINEABOVE", (0, r), (-1, r), 0.8, colors.black)]
+    tb = Table(rows, colWidths=[33 * mm, 37 * mm, 10 * mm, 22 * mm, 19 * mm, 21 * mm, 28 * mm, 81 * mm], repeatRows=1)
+    tb.setStyle(TableStyle(st))
+    return tb
 
 
-def kv_table(rows, widths, header=True):
-    data = [[P(f"<b>{c}</b>" if header and r == 0 else str(c), small if header and r == 0 else cell) for c in row]
-            for r, row in enumerate(rows)]
-    t = Table(data, colWidths=widths)
-    st = [("VALIGN", (0, 0), (-1, -1), "TOP"), ("LINEBELOW", (0, 0), (-1, -1), 0.25, colors.lightgrey),
-          ("TOPPADDING", (0, 0), (-1, -1), 2), ("BOTTOMPADDING", (0, 0), (-1, -1), 2)]
-    if header:
-        st.append(("LINEBELOW", (0, 0), (-1, 0), 0.8, colors.black))
-    t.setStyle(TableStyle(st))
-    return t
+def plain_table(rows, widths):
+    data = [[P(f"<b>{c}</b>", hdr) for c in rows[0]]] + [[P(str(c)) for c in r] for r in rows[1:]]
+    tb = Table(data, colWidths=widths, hAlign="LEFT")
+    tb.setStyle(TableStyle([("LINEBELOW", (0, 0), (-1, 0), 0.8, colors.black),
+                            ("LINEBELOW", (0, 1), (-1, -1), 0.25, colors.lightgrey),
+                            ("TOPPADDING", (0, 0), (-1, -1), 2), ("BOTTOMPADDING", (0, 0), (-1, -1), 2)]))
+    return tb
 
 
-def build():
-    doc = SimpleDocTemplate(str(OUT), pagesize=landscape(letter), leftMargin=14 * mm, rightMargin=14 * mm,
-                            topMargin=12 * mm, bottomMargin=14 * mm, title=TITLE, author="Mikiyas Tekie")
-    bt, tot, tlo, thi, n = bom_table()
-    story = [Paragraph(TITLE, h1),
-             Paragraph("Thirteen fixed FARO Focus Premium terrestrial laser scanners on roof hangers and catwalk brackets, and "
-                       "a fourteenth FARO on a Clearpath Husky A200 with a SICK TiM571 navigation lidar, all localized from coded "
-                       "survey targets on the hangar walls. 15 perception sensors (limit 20). Prices are in USD, estimates from "
-                       "public sources, not quotes. For each item of premium hardware, the Notes column gives the justification. "
-                       f"The system write-up is at the end. Date: {date.today().isoformat()}.", body),
-             kv_table([["POINT ESTIMATE", "RANGE", "LINE ITEMS", "PERCEPTION SENSORS"],
-                       [money(tot), f"{money(tlo)} to {money(thi)}", str(n), "15 of 20 (14 FARO Focus Premium, 1 SICK TiM571)"]],
-                      [55 * mm, 70 * mm, 35 * mm, 90 * mm]),
-             Spacer(1, 5), bt,
-             Paragraph("Assumptions and exclusions", h2),
-             Paragraph("<b>Scope.</b> The BOM covers what the system adds to the hangar. The hangar, its catwalks, the overhead crane "
-                       "and the facility power outlets are already there and are not priced. Excluded: integration labour (software, "
-                       "commissioning; roughly 300 to 600 engineer hours, $45,000 to $90,000 at $150/h), transport, duties and tax.", body),
-             Paragraph("<b>Prices and ranges.</b> Where two or more prices exist, they set the low and high values. Lines labelled "
-                       "<i>estimate</i> or <i>quote required</i> have no public price; the note gives the basis. Fabricated parts are "
-                       "materials plus outside fabrication. The FARO line dominates the total: confirm it with an authorized FARO "
-                       "reseller early, and consider secondhand Focus units.", body),
-             Paragraph("<b>Specifications used in the simulation</b> are in <font face='Courier'>config/hardware.json</font> (the sensor "
-                       "configuration file), with datasheet links. Values the makers do not publish (FARO charge time, Husky idle run "
-                       "time and charge time, lidar localization error) are listed there as estimates. Noise is modelled at the "
-                       "dark-target end of the FARO datasheet, not the best case.", body),
-             PageBreak()]
-    story += writeup()
-    doc.build(story, onFirstPage=footer, onLaterPages=footer)
-    print(f"wrote {OUT}  total {money(tot)}  range {money(tlo)}-{money(thi)}  lines {n}")
+def assumptions():
+    s = [Paragraph("Assumptions and exclusions", h2), Paragraph("Scope", h2)]
+    s.append(Paragraph(
+        "The hangar, its catwalks, the overhead crane and the facility power outlets are already in the hangar, and the BOM "
+        "does not include their price. The BOM includes only the parts that the system adds: the scanners, the rover and its "
+        "dock, the mounts, the targets and their survey, and the network. The total does not include integration labour "
+        "(software, commissioning, training). As an approximate value, 300 to 600 hours of engineer time at an assumed "
+        "average rate of $150 per hour adds $45,000 to $90,000.", body))
+    s.append(Paragraph("Prices and ranges", h2))
+    s.append(Paragraph(
+        "Where there are two or more prices for a line, they set the low and high values. Lines with the label "
+        "<i>estimate</i> or <i>quote required</i> have no public price; their notes give the basis. The BOM gives the price "
+        "of fabricated parts as materials plus outside fabrication, with no in-house labour. The FARO scanners are 87% of "
+        "the value. Their price comes from reseller listings, and FARO sells on quote, so a quote from an authorized "
+        "reseller is the first thing to get. Secondhand Focus units would lower the total.", body))
+    s.append(Paragraph("Technical assumptions", h2))
+    s.append(Paragraph(
+        "Examine each assumption before you buy the hardware. First, the fine scans use a limited scan area (a window around "
+        "the object). The Focus supports a horizontal and vertical scan area in its settings; confirm the step sizes we use "
+        "with FARO. Second, the scan time uses 976,000 points per second, about half the datasheet maximum of 2 million, plus "
+        "20 s per scan for start-up. Measure the real time per scan at the chosen quality setting. Third, the roof hangers and "
+        "catwalk brackets are not designed yet; a structural engineer must check the loads and the attachment points. "
+        "Fourth, the Husky run time (3 h nominal) is for the stock lead-acid battery; the idle run time (8 h) and the charge "
+        "times of the Husky and the FARO are our estimates, not datasheet values. Fifth, the rover lidar localization error "
+        "of 3 cm is typical for scan matching against a known map, but it depends on how much of the hangar wall the lidar can "
+        "see past the object.", body))
+    s.append(Paragraph("Specifications in the simulation", h2))
+    s.append(Paragraph(
+        "The sensor configuration file is <font face='Courier'>config/hardware.json</font> in the repository. For each sensor "
+        "it gives the field of view, range, resolution and noise, with a link to the datasheet, and it lists the values that "
+        "are estimates. The FARO noise in the simulation is the dark-grey value of the datasheet plus 0.03 mm per metre, not "
+        "the white-target value.", body))
+    s.append(Paragraph("Excluded from the total", h2))
+    for line in ["Hangar, catwalks, overhead crane (facility, already installed, no purchase)",
+                 "Facility power outlets on the catwalks and the roof",
+                 "Integration labour: software, commissioning and training",
+                 "Transport, import duties and sales tax"]:
+        s.append(Paragraph(line, ParagraphStyle("li", parent=body, spaceAfter=1, leftIndent=6)))
+    return s
 
 
 def writeup():
-    s = [Paragraph("System write-up", h1)]
-    s.append(Paragraph("Architecture", h2))
+    s = [PageBreak(), Paragraph("System write-up", h1), Paragraph("Architecture", h2)]
     s.append(Paragraph(
-        "<b>Hardware.</b> Three FARO Focus Premium scanners hang upside down from the roof at 27.5 m (R1-R3) and see the top surfaces. "
-        "Six stand on brackets at the 12 m catwalks along the long walls (N1-N3, S1-S3) and four at the 6 m catwalks on the short walls "
-        "(E1, E2, W1, W2); together they see the object from every side and from above. A fourteenth FARO rides at 0.90 m on a "
-        "Clearpath Husky A200 and scans what the fixed units cannot see: the belly, wing and stabiliser lower surfaces and low sides. "
-        "A SICK TiM571 2-D lidar on the Husky localizes it against the hangar map while it drives and detects obstacles. 160 coded "
-        "checkerboard targets on the walls, surveyed once, give every scan its pose.", body))
+        "This write-up describes the submitted system. It has two scan systems that use one coordinate frame, the frame of "
+        "the hangar. The fixed system is thirteen FARO Focus Premium terrestrial laser scanners: three hang upside down from "
+        "the roof at 27.5 m (R1 to R3), six stand on brackets at the 12 m catwalks along the long walls (N1 to N3, S1 to S3) "
+        "and four at the 6 m catwalks on the short walls (E1, E2, W1, W2). The rover system is a Clearpath Husky A200 that "
+        "carries a fourteenth Focus Premium at 0.90 m and a SICK TiM571 2-D lidar. 160 coded checkerboard targets on the "
+        "walls, surveyed once with a total station, tie every scan to the hangar frame.", body))
     s.append(Paragraph(
-        "<b>Software.</b> Python with Open3D ray casting. The code has a strict boundary between a <i>truth</i> side and a "
-        "<i>pipeline</i> side. Only <font face='Courier'>hangarscan/truth</font> opens the object STL: it builds the scene, "
-        "simulates the instruments from the true poses (FARO: range bias and noise, angular noise, incidence and range limits; lidar: "
-        "range noise), and audits collisions and coverage after the run. <font face='Courier'>hangarscan/pipeline</font> never reads "
-        "the object STL or any true pose (rules 7, 8, 12). It receives only what real instruments report: points and target "
-        "centres in the sensor frame. <font face='Courier'>hangarscan/executor.py</font> is the only module that imports both sides. "
-        "The object is placed exactly as in the uploaded STL (hangar frame), which matches GMR's sample run.", body))
+        "The software is a simulation in Python with Open3D ray casting. It has a strict boundary between a truth side and a "
+        "pipeline side. Only the truth side (<font face='Courier'>hangarscan/truth</font>) opens the object STL. On the truth "
+        "side, one module casts the sensor rays against the hangar and object meshes from the true poses and adds the "
+        "instrument errors; a second module audits collisions during the run and coverage after it. The pipeline side "
+        "(<font face='Courier'>hangarscan/pipeline</font>) has the modules for detection, localization, planning, registration "
+        "and the point cloud. It never reads the object STL or a true pose. It receives only what real hardware gives: points "
+        "and target centres in the sensor frame. The executor is the only module that imports both sides. The object is placed "
+        "as in the uploaded STL, as in GMR's sample run.", body))
     s.append(Paragraph("Scan strategy", h2))
-    s.append(Paragraph("<b>1. Locate.</b> Each fixed scanner measures the coded targets it can see and fits its own pose. A scanner that sees fewer than four targets is left out of that run instead of stopping it.", body))
-    s.append(Paragraph("<b>2. Detect.</b> Each fixed scanner makes a fast full-dome scan at 0.2 deg. Every return that the published hangar map does not explain, clustered, is the object; nothing about it is known in advance.", body))
-    s.append(Paragraph("<b>3. Fine scans.</b> Each fixed scanner scans only the angular window around the object, with the step set for 8 mm point spacing on the object (standard density), up to 10 M points per scan. All fixed scanners work at the same time.", body))
-    s.append(Paragraph("<b>4. Rover.</b> From what has been sensed, the planner lists floor cells under the object (each with a view radius set by the height of the surface above it) and the outline of the footprint with outward directions. An outline cell counts as seen only from a station on its outward side; cells that face two or more fixed scanners at a reasonable angle start as seen. The rover picks the station with the most unseen cells per second of travel and scan, drives there on an A* path through sensed-free floor with 1 m clearance, scans, and repeats (up to 20 stations or 1 h of work). What it scans is added to its obstacle map. Before every leg the lidar looks ahead; if the way is blocked, the rover stops and replans.", body))
-    s.append(Paragraph("<b>5. Power.</b> Before each station the rover checks that it can drive there, scan and return to its dock with a 20 % battery reserve, for both the Husky and its FARO; if not it docks, charges and resumes (rule 3). Fixed scanners use mains power.", body))
+    s.append(Paragraph(
+        "The fixed scanners start together. Each one measures the targets it can see, fits its pose, and makes a fast full-dome "
+        "scan at 0.2 deg. Every return that the published hangar map does not explain is the object; the pipeline clusters these "
+        "returns and keeps clusters of 8 voxels or more. A scanner that sees fewer than four targets is left out of the run. "
+        "Each scanner then scans only the angular window around the object, with the step set for 8 mm point spacing on the "
+        "object and at most 10 million points. The fixed scans of the 787 take about 1 min from the start.", body))
+    s.append(Paragraph(
+        "The rover starts when the object is detected. The planner lists floor cells under sensed surfaces, each with a view "
+        "radius that grows with the height of the surface, and the outline of the footprint, each outline cell with its outward "
+        "direction. An outline cell counts as seen only from a station on its outward side. Cells that already face two or more "
+        "fixed scanners at a view angle of 45 deg or less start as seen. The rover selects the station with the most unseen "
+        "cells per second of travel and scan time, drives there on an A* path with 1 m clearance from all sensed surfaces, scans "
+        "a window from -35 to +90 deg elevation, and adds what it sees to its map. Before each leg the lidar looks ahead; if the "
+        "way is blocked, the rover stops and plans again. The plan has a budget of 20 stations or 1 h of rover work. Before each "
+        "station the rover checks that it can drive there, scan and return to the dock with a 20 % battery reserve for the Husky "
+        "and the FARO; if not, it docks and charges first. In the 787 run the rover made 20 stations and did not need to charge.", body))
     s.append(Paragraph("Position estimation", h2))
     s.append(Paragraph(
-        "Every scan is placed at the pose its instrument estimates for itself. A FARO measures the centres of the coded targets in its "
-        "own frame (noise 0.5 mm + 0.03 mm/m), and a weighted least-squares rigid fit (Kabsch) to the surveyed coordinates, with one "
-        "outlier pass, gives its pose. The simulation installs every fixed scanner with an unknown error of 5 cm and 1 deg from its "
-        "drawing, and surveys the targets with 0.7 mm error. In the 787 run the estimated fixed-scanner positions were within "
-        "0.1 to 1.6 mm of the truth and the rover station positions within 0.1 to 0.9 mm. While driving, the rover's lidar "
-        "localization error (3 cm) moves the true robot off its estimated path; the truth audits the true path. If a rover station "
-        "sees fewer than four targets, its scan is registered by point-to-plane ICP to the fixed-scanner cloud from the odometry pose.", body))
+        "Each FARO measures the centres of the targets it sees in its own frame. The simulation gives each centre an error of "
+        "0.5 mm plus 0.03 mm per metre of range. A weighted rigid fit (Kabsch) to the surveyed coordinates gives the pose of the "
+        "scanner; one pass removes targets with large residuals. The simulation installs each fixed scanner 5 cm and 1 deg away "
+        "from its drawing, which the pipeline does not know, and gives the target survey an error of 0.7 mm. In the 787 run the "
+        "estimated positions of the fixed scanners were 0.1 to 1.6 mm from the truth, and the rover stations 0.1 to 0.9 mm.", body))
+    s.append(Paragraph(
+        "While it drives, the rover knows its position from lidar scan matching against the hangar map, with an error of 3 cm "
+        "in the simulation; the truth side moves the real robot off its planned path by this error and checks the real path. "
+        "At each station the target fit replaces this estimate. If a station sees fewer than four targets, the pipeline places "
+        "the scan at the lidar pose and corrects it with point-to-plane ICP against the fixed-scanner cloud. This did not "
+        "occur in the 787 run.", body))
     s.append(Paragraph("Registration and merging", h2))
     s.append(Paragraph(
-        "Each scan is transformed to the hangar frame at its estimated pose as soon as it is taken, then cropped to the hangar "
-        "interior, stripped of points within 2.5 cm of the published hangar structure and the floor, and kept only within 0.4 m of "
-        "the detected object. All scans are then merged on a 2 mm voxel grid (points in one voxel are averaged, which also reduces "
-        "noise). Because every scanner is tied to the same surveyed targets, scans from the roof, the catwalks and the rover align "
-        "without a joint adjustment. Output: one binary PLY in the hangar frame, x y z float plus a uchar sensor tag per point.", body))
-    s.append(Paragraph("Collision safety (rules 11, 17)", h2))
+        "The pipeline puts the points of each scan at the pose that its scanner estimates. Then it crops the scan to the "
+        "hangar interior, removes each point within 2.5 cm of the published hangar structure or the floor, and keeps only the "
+        "points within 0.4 m of the detected object. After the run it merges all scans on a 2 mm voxel grid; points in one voxel "
+        "are averaged. All scans use the same surveyed targets, so the scans from the roof, the catwalks and the rover align "
+        "without a joint adjustment. The output is one binary PLY in the hangar frame with a sensor tag on each point.", body))
+    s.append(Paragraph("Results", h2))
     s.append(Paragraph(
-        "The truth side checks the rover body (chassis and scanner mast) every 0.25 m along its true path against the object and the "
-        "hangar, and checks every installed scanner and mount against the object, including equipment buried inside it. Each collision "
-        "is shown in the 3-D view and logged with time, robot, part and position. The rover never touches the object by plan.", body))
-    s.append(PageBreak())
-    s.append(Paragraph("Results (simulation, truth-side audit)", h2))
-    s.append(Paragraph("Boeing 787-10 as placed in GMR's STL, standard density:", body))
-    s.append(kv_table([["Metric", "This system", "GMR sample run"],
-                       ["Coverage within 3 mm (scored)", "56.8 %", "0.13 %"],
-                       ["Coverage within 10 mm", "98.2 %", "n/a"],
-                       ["Coverage within 100 mm", "99.4 %", "10.9 %"],
-                       ["RMS point error", "1.36 mm", "about 20 mm"],
-                       ["Time to full scan (simulated)", "24.4 min", "312 min"],
-                       ["Rover stations", "20", "54"],
-                       ["Collisions", "0", "0"],
-                       ["Output points", "100.2 M", "0.30 M"]], [70 * mm, 45 * mm, 45 * mm]))
-    s.append(Spacer(1, 4))
-    s.append(Paragraph("Eight further test shapes, each at a random position and heading (quick density, 15 mm spacing; all 0 collisions):", body))
-    s.append(kv_table([["Object", "Within 3 mm", "Within 10 mm", "Within 100 mm", "RMS", "Time"],
-                       ["Wing panel on stands", "56.0 %", "98.8 %", "99.8 %", "1.49 mm", "6.4 min"],
-                       ["Radome sphere", "49.1 %", "95.1 %", "96.8 %", "1.85 mm", "6.1 min"],
-                       ["Small part 0.8 m, tilted", "19.5 %", "77.9 %", "94.0 %", "3.55 mm", "4.1 min"],
-                       ["Inlet ring, tilted", "43.5 %", "91.0 %", "94.3 %", "2.47 mm", "6.3 min"],
-                       ["Fuselage section on cradles", "52.4 %", "89.3 %", "91.9 %", "1.50 mm", "10.2 min"],
-                       ["Tail fin", "39.0 %", "85.9 %", "88.2 %", "1.88 mm", "5.2 min"],
-                       ["Rotor blade", "33.3 %", "59.3 %", "72.3 %", "2.18 mm", "10.2 min"],
-                       ["Ground vehicle", "36.8 %", "62.4 %", "70.7 %", "1.79 mm", "6.3 min"]],
-                      [60 * mm, 25 * mm, 25 * mm, 27 * mm, 22 * mm, 22 * mm]))
-    s.append(Spacer(1, 4))
+        "On the Boeing 787-10 as placed in GMR's STL, at standard density, the run took 24.4 min of simulated time and made "
+        "100.2 million points. Within 3 mm, the coverage is 56.8 %; within 10 mm, 98.2 %; within 100 mm, 99.4 %. The RMS "
+        "error of the points against the true surface is 1.36 mm. There were no collisions. For comparison, GMR's sample run "
+        "reports 0.13 % within 3 mm and 10.9 % within 100 mm in 5.20 h.", body))
+    s.append(plain_table([["Test object (random position and heading, quick density)", "Within 3 mm", "Within 10 mm",
+                           "Within 100 mm", "RMS", "Time"],
+                          ["Wing panel on stands", "56.0 %", "98.8 %", "99.8 %", "1.49 mm", "6.4 min"],
+                          ["Radome sphere", "49.1 %", "95.1 %", "96.8 %", "1.85 mm", "6.1 min"],
+                          ["Small part, 0.8 m, tilted", "19.5 %", "77.9 %", "94.0 %", "3.55 mm", "4.1 min"],
+                          ["Inlet ring, tilted", "43.5 %", "91.0 %", "94.3 %", "2.47 mm", "6.3 min"],
+                          ["Fuselage section on cradles", "52.4 %", "89.3 %", "91.9 %", "1.50 mm", "10.2 min"],
+                          ["Tail fin", "39.0 %", "85.9 %", "88.2 %", "1.88 mm", "5.2 min"],
+                          ["Rotor blade", "33.3 %", "59.3 %", "72.3 %", "2.18 mm", "10.2 min"],
+                          ["Ground vehicle", "36.8 %", "62.4 %", "70.7 %", "1.79 mm", "6.3 min"]],
+                         [80 * mm, 22 * mm, 22 * mm, 24 * mm, 18 * mm, 18 * mm]))
+    s.append(Spacer(1, 5))
     s.append(Paragraph(
-        "Edge cases placed in the hangar frame: a crate beside the rover dock (rover drives out, 0 collisions); a tower built into "
-        "catwalk scanner N2 (N2 is left out, the run completes, the collision is recorded); a low part in the corner by the stairs "
-        "(0 collisions with the lidar; 7 without it).", body))
-    s.append(Paragraph("Limitations", h2))
+        "All eight test objects had no collisions. Three edge cases were also run: a crate next to the rover dock (the rover "
+        "drives out with no collision), a tower placed into catwalk scanner N2 (N2 is left out, the run completes, and the "
+        "collision is recorded), and a low part in the corner by the stairs (no collisions; before the lidar was added, the "
+        "rover hit it 7 times).", body))
+    s.append(Paragraph("Limits", h2))
     s.append(Paragraph(
-        "Faces that rest on the floor, or sit lower than about 0.5 m above it and face down (rotor blade underside, vehicle underbody), "
-        "are not visible from any station; they set the ceiling for low, flat objects. The lower nose of the 787 around the nose gear "
-        "keeps a small gap (about 6 % of the nose area). Coverage within 3 mm is limited mainly by point density: at quick density "
-        "the output is lighter but covers less at 3 mm. The FARO 3-D model in the viewer is built to the scanner's published "
-        "dimensions with its two real joints (head azimuth, mirror spin); the Husky uses Clearpath's official meshes.", body))
-    s.append(Paragraph("Submission items", h2))
-    s.append(kv_table([["Item", "Where"],
-                       ["Sensor configuration file", "config/hardware.json (field of view, range, resolution, noise, datasheet links)"],
-                       ["GitHub repository and local run", "README.md: pip install -r requirements.txt; python run.py --object &lt;object.stl&gt; --out out/run1"],
-                       ["Shareable link", "https://mikiye2k--hangar-scan-web.us-east.modal.run : upload an STL, live or background mode, download the PLY and the run report, 3-D playback (app.py, modal_app.py)"],
-                       ["3-D simulation (rule 16)", "viewer/index.html: real models, joint movement, rover path, fields of view, fiducials, collisions, battery"]],
-                      [60 * mm, 190 * mm]))
+        "A face that rests on the floor, or that faces down less than about 0.5 m above it, is not visible from any station. "
+        "This limits low, flat objects: the rotor blade and the ground vehicle stop at about 70 % within 100 mm. The lower nose "
+        "of the 787 around the nose gear keeps a gap of about 6 % of the nose area. Coverage within 3 mm depends mostly on "
+        "point density; the quick setting gives smaller files but less coverage at 3 mm. The FARO model in the 3-D view is "
+        "built to the published dimensions of the scanner and moves on its two real axes (head azimuth and mirror); the Husky "
+        "uses Clearpath's official meshes.", body))
+    s.append(Paragraph("Where to find each item", h2))
+    s.append(plain_table([["Item", "Where"],
+                          ["Shareable link", f"{LINK}: upload an STL, live or background mode, download the PLY and the run report"],
+                          ["Sensor configuration file", "config/hardware.json in the repository"],
+                          ["Local run", "README.md: pip install -r requirements.txt, then python run.py --object &lt;object.stl&gt; --out out/run1"],
+                          ["3-D simulation (rule 16)", "viewer/index.html: models, joints, rover path, fields of view, targets, collisions, battery"]],
+                         [55 * mm, 195 * mm]))
     return s
+
+
+def build():
+    t = totals()
+    doc = SimpleDocTemplate(str(OUT), pagesize=landscape(letter), leftMargin=14 * mm, rightMargin=14 * mm,
+                            topMargin=13 * mm, bottomMargin=13 * mm,
+                            title="Hangar Scan Challenge: bill of materials and system write-up", author="Mikiyas Tekie")
+    story = [Paragraph("Hangar Scan Challenge: bill of materials", h1),
+             Paragraph(
+                 "Thirteen FARO Focus Premium laser scanners are fixed on roof hangers and catwalk brackets. A fourteenth Focus "
+                 "Premium rides on a Clearpath Husky A200 with a SICK TiM571 lidar. Coded targets on the hangar walls give every "
+                 "scan its pose. Prices are in USD. They are estimates from public sources, not quotes. For each item of premium "
+                 "hardware, the Notes column gives the justification for the item. The system write-up is at the end. "
+                 f"Date: {date.today().isoformat()}.", body),
+             summary(t), Spacer(1, 6), bom_table(), Spacer(1, 10)]
+    story += assumptions() + writeup()
+    doc.build(story, onFirstPage=deco, onLaterPages=deco)
+    print(f"wrote {OUT}  total {money(t['pt'])}  range {money(t['lo'])}-{money(t['hi'])}  lines {t['n']}  "
+          f"no public price {t['np_n']} lines {100 * t['np_v'] / t['pt']:.0f}%")
 
 
 if __name__ == "__main__":

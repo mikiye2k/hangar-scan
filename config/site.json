@@ -47,8 +47,8 @@
     "detect_step_deg": 0.2,
     "target_spacing_mm": 5.0,
     "max_rays_per_scan": 30000000,
-    "rover_max_stations": 16,
-    "rover_station_grid_m": 2.0,
+    "rover_max_stations": 24,
+    "rover_station_grid_m": 1.0,
     "rover_clearance_m": 1.0,
     "rover_time_budget_s": 3600
   }

@@ -149,29 +149,56 @@ class UndersideTargets:
     * underside cells: under any sensed object surface. A cell at height h above
       the scanner is seen well only from within ~2.7 h horizontally (incidence
       under ~70 deg), so each cell gets its own view radius.
-    * low-side cells: around object parts below 1.5 m, which the high fixed
-      scanners see only at grazing angles.
+    * side cells: the outline of the object's footprint, each with its outward
+      direction. A side cell is seen only from a station on its outward side
+      (a nose tip pointing into a corner is not seen from behind the nose).
+      Side cells already facing two or more fixed scanners start as seen.
     """
 
-    def __init__(self, obj_pts, scanner_h, cell=0.5, min_height=0.3):
+    def __init__(self, obj_pts, scanner_h, fixed_xy=(), cell=0.5, min_height=0.3, side_r=7.0):
         p = obj_pts[obj_pts[:, 2] > min_height]
         keys = np.unique(np.floor(p[:, :2] / cell).astype(int), axis=0)
         under = (keys + 0.5) * cell
         _, nn = cKDTree(p[:, :2]).query(under)
         h = p[nn, 2] - scanner_h  # lowest sensed surface above each cell, relative to the scanner
         r_under = np.clip(2.7 * h, 2.5, 9.0)
-        low = obj_pts[obj_pts[:, 2] < 1.5]
-        if len(low):
-            lk = np.unique(np.floor(low[:, :2] / cell).astype(int), axis=0)
-            low_cells = (lk + 0.5) * cell
-        else:
-            low_cells = np.zeros((0, 2))
-        self.cells = np.vstack([under, low_cells])
-        self.radius = np.r_[r_under, np.full(len(low_cells), 6.0)]
-        self.seen = np.zeros(len(self.cells), bool)
+
+        # footprint outline with outward directions
+        occ = {tuple(k) for k in np.unique(np.floor(obj_pts[obj_pts[:, 2] > 0.05][:, :2] / cell).astype(int), axis=0)}
+        side, normal = [], []
+        for k in occ:
+            n = np.zeros(2)
+            for d in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                if (k[0] + d[0], k[1] + d[1]) not in occ:
+                    n += d
+            if n.any():
+                side.append((np.array(k) + 0.5) * cell)
+                normal.append(n / np.linalg.norm(n))
+        side = np.array(side).reshape(-1, 2)
+        self.side_n = np.array(normal).reshape(-1, 2)
+        side_seen = np.zeros(len(side), bool)
+        if len(side) and len(fixed_xy):
+            cnt = np.zeros(len(side), int)
+            for f in np.asarray(fixed_xy):
+                v = f[:2] - side
+                dist = np.linalg.norm(v, axis=1)
+                # counts only when the scanner faces the side and looks at it from no steeper than ~45 deg
+                ok = (np.einsum("ij,ij->i", v, self.side_n) > 0.3 * dist) & (dist < 35.0) & (dist > f[2] - 1.0)
+                cnt += ok.astype(int)
+            side_seen = cnt >= 2
+
+        self.n_under = len(under)
+        self.cells = np.vstack([under, side])
+        self.radius = np.r_[r_under, np.full(len(side), side_r)]
+        self.seen = np.r_[np.zeros(len(under), bool), side_seen]
 
     def _hit(self, xy):
-        return np.linalg.norm(self.cells - xy, axis=1) < self.radius
+        v = xy - self.cells
+        dist = np.linalg.norm(v, axis=1)
+        hit = dist < self.radius
+        s = slice(self.n_under, None)  # side cells also need the station on their outward side
+        hit[s] &= np.einsum("ij,ij->i", v[s], self.side_n) > 0.3 * dist[s]
+        return hit
 
     def gain(self, xy, _view_r=None):
         return int((self._hit(xy) & ~self.seen).sum())

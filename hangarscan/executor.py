@@ -33,8 +33,8 @@ def log(msg):
 
 
 QUALITY = {
-    "quick": dict(target_spacing_mm=15.0, max_rays_per_scan=3_000_000, rover_max_stations=10),
-    "standard": dict(target_spacing_mm=8.0, max_rays_per_scan=10_000_000, rover_max_stations=12),
+    "quick": dict(target_spacing_mm=15.0, max_rays_per_scan=3_000_000, rover_max_stations=20),
+    "standard": dict(target_spacing_mm=8.0, max_rays_per_scan=10_000_000, rover_max_stations=20),
     "high": {},  # config/site.json values
 }
 
@@ -137,7 +137,7 @@ def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard
     sensed = detect.voxel_down(np.concatenate(coarse_world + [s[3] for s in scans]), 0.05)
     sensed = sensed[hmap.not_hangar(sensed, 0.1)]
     grid.add_obstacles(sensed)
-    under = plan.UndersideTargets(obj, rover_hw["scanner_mast_height_m"])
+    under = plan.UndersideTargets(obj, rover_hw["scanner_mast_height_m"], fixed_xy=[f["est"].t for f in fixed])
     view_r = 9.0
     body = [((-0.5, -0.35, 0.05), (0.5, 0.35, rover_hw["height_m"])),
             ((-0.12, -0.12, rover_hw["height_m"]), (0.12, 0.12, rover_hw["scanner_mast_height_m"] + 0.15))]
@@ -205,7 +205,7 @@ def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard
             log("rover: no free candidate stations")
             break
         gains = np.array([under.gain(c, view_r) for c in cands])
-        if gains.max() < 3:
+        if gains.max() < (3 if len(under.cells) > 100 else 1):  # small objects: every cell counts
             log("rover: no station adds underside coverage")
             break
         dist = np.linalg.norm(cands - rover_xy, axis=1)

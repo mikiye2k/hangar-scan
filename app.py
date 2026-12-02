@@ -43,9 +43,18 @@ RELOAD = lambda: None   # noqa: E731  refresh shared storage before reading job 
 COMMIT = lambda: None   # noqa: E731  publish writes to shared storage
 
 
-def read_job(jid):
+def read_job(jid, tries=5):
+    """job.json, or None if the job does not exist. Retries briefly: shared storage can
+    swap a file in place while it refreshes."""
     p = RUNS / jid / "job.json"
-    return json.loads(p.read_text()) if p.exists() else None
+    for i in range(tries):
+        try:
+            return json.loads(p.read_text())
+        except (FileNotFoundError, json.JSONDecodeError):
+            if not (RUNS / jid).exists() and i == tries - 1:
+                return None
+            time.sleep(0.2)
+    return None
 
 
 def write_job(job):
@@ -158,7 +167,10 @@ def job_status(jid: str, since: int = 0):
     if job is None:
         raise HTTPException(404, "unknown job")
     lp = RUNS / jid / "log.txt"
-    log = lp.read_text(encoding="utf-8", errors="replace").splitlines() if lp.exists() else []
+    try:
+        log = lp.read_text(encoding="utf-8", errors="replace").splitlines()
+    except FileNotFoundError:
+        log = []
     ahead = 0
     if job["status"] == "queued":
         for d in RUNS.iterdir():

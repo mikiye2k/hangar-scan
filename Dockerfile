@@ -1,6 +1,6 @@
 # Web link for the judges (Hugging Face Space, Docker SDK, port 7860)
 FROM python:3.12-slim
-RUN apt-get update && apt-get install -y --no-install-recommends libgl1 libgomp1 libusb-1.0-0 \
+RUN apt-get update && apt-get install -y --no-install-recommends libgl1 libegl1 libgomp1 libusb-1.0-0 libx11-6 libidn2-0 libxext6 libxrender1 libsm6 libglib2.0-0 \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY requirements.txt requirements-web.txt ./

@@ -20,9 +20,10 @@ RUNS_DIR = "/runs"
 
 image = (
     modal.Image.debian_slim(python_version="3.12")
-    .apt_install("libgl1", "libgomp1", "libusb-1.0-0")
+    .apt_install("libgl1", "libegl1", "libgomp1", "libusb-1.0-0", "libx11-6", "libidn2-0", "libxext6", "libxrender1", "libsm6", "libglib2.0-0")
     .pip_install_from_requirements(str(ROOT / "requirements.txt"))
     .pip_install_from_requirements(str(ROOT / "requirements-web.txt"))
+    .run_commands("python -c \"import open3d, scipy, fastapi; print('open3d', open3d.__version__)\"")
     .env({"HANGAR_RUNS": RUNS_DIR, "HANGAR_BACKEND": "modal"})
     .add_local_dir(ROOT / "hangarscan", "/app/hangarscan")
     .add_local_dir(ROOT / "config", "/app/config")

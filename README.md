@@ -11,7 +11,7 @@ instruments.
 | Fixed scanners, roof hangers (27.5 m) | FARO Focus Premium 150 | 3 | top surfaces |
 | Fixed scanners, 12 m catwalks | FARO Focus Premium 150 | 6 | upper sides, detection |
 | Fixed scanners, 6 m catwalks | FARO Focus Premium 150 | 4 | lower sides, nose and tail |
-| Mobile scanner | FARO Focus Premium 150 on a Clearpath Husky A300 | 1 + 1 | undersides, belly, wing lower surfaces |
+| Mobile scanner | FARO Focus Premium 150 on a Clearpath Husky A200 | 1 + 1 | undersides, belly, wing lower surfaces |
 | Survey targets | printed coded checkerboards on the walls | 160 | mm-level pose of every scan |
 
 14 perception sensors in total (limit 20). Survey targets are not sensors (FAQ).

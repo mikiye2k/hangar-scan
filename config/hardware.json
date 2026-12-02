@@ -31,14 +31,14 @@
     }
   },
   "platforms": {
-    "clearpath_husky_a300": {
+    "clearpath_husky_a200": {
       "make": "Clearpath Robotics",
-      "model": "Husky A300",
+      "model": "Husky A200",
       "type": "skid-steer UGV",
-      "datasheet": "https://clearpathrobotics.com/husky-a300-unmanned-ground-vehicle-robot/",
+      "datasheet": "https://clearpathrobotics.com/husky-unmanned-ground-vehicle-robot/",
       "length_m": 0.99,
-      "width_m": 0.70,
-      "height_m": 0.40,
+      "width_m": 0.67,
+      "height_m": 0.39,
       "scanner_mast_height_m": 0.90,
       "max_speed_m_s": 1.0,
       "cruise_speed_m_s": 0.7,

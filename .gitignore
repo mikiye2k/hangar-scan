@@ -3,3 +3,4 @@ __pycache__/
 *.pyc
 open3d_practice.py
 practice_scan.ply
+.claude/

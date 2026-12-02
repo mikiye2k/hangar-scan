@@ -10,7 +10,7 @@ CONFIG = ROOT / "config"
 
 
 def load_json(name):
-    with open(CONFIG / name, encoding="utf-8") as f:
+    with open(CONFIG / name, encoding="utf-8-sig") as f:
         return json.load(f)
 
 

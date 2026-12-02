@@ -64,12 +64,16 @@ def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard
     def tag_of(sid):
         return sensor_tags.setdefault(sid, len(sensor_tags))
 
-    def keep_scan(sensor_id, scan_id, est, pts, obj_pts):
+    previews = []  # (scan_id, sensor_id, t0, t1, sample points) for the 3-D playback viewer
+
+    def keep_scan(sensor_id, scan_id, est, pts, obj_pts, t0, t1):
         """Register one scan at its estimated pose and clean it right away (keeps memory low)."""
         w = est.to_world(pts).astype(np.float32)
         tag = tag_of(sensor_id)
         w, _ = merge.clean(w, np.full(len(w), tag, np.uint8), hmap, cKDTree(obj_pts), voxel=voxel)
         scans.append((tag, scan_id, est, w))
+        k = min(len(w), 60_000)
+        previews.append((scan_id, sensor_id, t0, t1, w[rng.choice(len(w), k, replace=False)] if k else w))
         return w
 
     # ===== Phase 1: fixed scanners localize from targets and run a coarse detection scan (in parallel)
@@ -114,7 +118,7 @@ def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard
         dt = nr / rate + spec["scan_overhead_s"]
         t_fixed_end = max(t_fixed_end, t_detect + dt)
         sid = f["spec"]["id"]
-        keep_scan(sid, sid, f["est"], pts, obj)
+        keep_scan(sid, sid, f["est"], pts, obj, t_detect, t_detect + dt)
         events.append({"t": round(t_detect, 1), "actor": sid, "event": "fine_scan", "rays": int(nr),
                        "points": int(len(pts)), "step_deg": round(np.degrees(win["step"]), 4),
                        "window_deg": [round(np.degrees(v), 2) for v in (win["az0"], win["az1"], win["el0"], win["el1"])],
@@ -253,13 +257,14 @@ def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard
             grid.add_obstacles(world_new)  # what the rover just saw (landing gear, engines) blocks the floor
             more = world_new[(world_new[:, 2] > 0.3)]
             obj = np.concatenate([obj, detect.voxel_down(more, 0.1)]) if len(more) else obj
-        keep_scan("M1", sid, est, pts, obj)
+        keep_scan("M1", sid, est, pts, obj, st["t"], st["t"] + dt)
         under.mark(rover_xy, view_r)
         pos_err = 1000 * np.linalg.norm(est.t - true_pose.t)
         events.append({"t": round(st["t"], 1), "actor": "M1", "event": "station_scan", "station": sid,
                        "xy": rover_xy.round(3).tolist(), "yaw": round(rover_yaw, 1), "drive_m": round(drive_m, 2),
                        "localization": how, "targets": n, "rays": int(nr), "points": int(len(pts)),
                        "duration_s": round(dt, 1), "est_pose": est.as_dict(),
+                       "window_deg": [round(np.degrees(v), 2) for v in (win["az0"], win["az1"], win["el0"], win["el1"])],
                        "soc": {"husky": round(bat_plat.soc, 3), "faro": round(bat_scan.soc, 3)}})
         st["t"] += dt
         bat_plat.drain(st["t"], dt, "idle", sid)
@@ -294,6 +299,19 @@ def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard
                          "M1_husky_soc": bat_plat.as_list(), "M1_faro_soc": bat_scan.as_list(),
                          "charges": charges},
                "events": events, "output_points": int(len(pts))}
+    # playback data for the 3-D viewer: scanner poses, targets and a sample of every scan
+    run_log["fixed_scanners"] = [{"id": f["spec"]["id"], "level": f["spec"]["level"], "inverted": f["spec"]["inverted"],
+                                  "pose": f["est"].as_dict()} for f in fixed]
+    run_log["targets"] = surveyed.round(4).tolist()
+    run_log["dock"] = dock.tolist()
+    idx, start = [], 0
+    with open(out / "preview.bin", "wb") as fp:
+        for scan_id, sensor_id, t0, t1, p in previews:
+            fp.write(np.ascontiguousarray(p, np.float32).tobytes())
+            idx.append({"scan": scan_id, "sensor": sensor_id, "t0": round(t0, 1), "t1": round(t1, 1),
+                        "start": start, "count": int(len(p))})
+            start += len(p)
+    run_log["previews"] = idx
     (out / "run_log.json").write_text(json.dumps(run_log, indent=1))
 
     # ===== Truth-side evaluation (never used by the pipeline)

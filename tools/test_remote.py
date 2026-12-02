@@ -44,7 +44,7 @@ print("error:", j.get("error"))
 for name, url in j["files"].items():
     st, body, dt = get(url)
     print(f"  {name:9s} {st} {len(body):>12,} bytes in {dt:.1f} s")
-for url in ["/viewer/", f"/runs/{job['id']}/preview.bin", "/data/hangar.stl", "/viewer/models/husky/wheel.stl"]:
+for url in ["/viewer/", f"/runs/{job['id']}/previews/000.bin", "/data/hangar.stl", "/viewer/models/husky/wheel.stl"]:
     print(f"  {url:40s} {get(url)[0]}")
 a = j.get("audit") or {}
 print("audit:", {k: a.get(k) for k in ("coverage_3mm_pct", "coverage_100mm_pct", "collisions", "time_to_full_scan_s", "wall_clock_s")})

@@ -12,26 +12,48 @@ from ..common import rot_z
 
 
 class CollisionChecker:
-    def __init__(self, scene, body_boxes, grid=0.08):
-        """body_boxes: list of (min_xyz, max_xyz) in the robot frame (x forward, z up, floor at 0)."""
+    def __init__(self, scene, body_parts, grid=0.08):
+        """body_parts: list of (part_name, min_xyz, max_xyz) boxes in the robot frame
+        (x forward, z up, floor at 0)."""
         self.scene = scene
-        pts = []
-        for lo, hi in body_boxes:
+        pts, names = [], []
+        for name, lo, hi in body_parts:
             axes = [np.arange(lo[i], hi[i] + 1e-9, grid) for i in range(3)]
             g = np.stack(np.meshgrid(*axes, indexing="ij"), -1).reshape(-1, 3)
             pts.append(g)
+            names += [name] * len(g)
         self.body = np.concatenate(pts)
+        self.part = np.array(names)
 
-    def check(self, x, y, yaw_deg, tol=0.02):
-        """Returns (collided, clearance_m, what) for the robot at a floor pose."""
-        p = self.body @ rot_z(yaw_deg).T + np.array([x, y, 0.0])
-        ans = self.scene.rc.compute_closest_points(o3d.core.Tensor(p.astype(np.float32)))
+    def _closest(self, p):
+        ans = self.scene.rc.compute_closest_points(o3d.core.Tensor(np.asarray(p, np.float32)))
         cp = ans["points"].numpy()
         gid = ans["geometry_ids"].numpy()
         d = np.linalg.norm(cp - p, axis=1)
+        # the floor the wheels stand on is not an obstacle: ignore it for clearance and contact
+        on_floor = (gid == self.scene.hangar_id) & (cp[:, 2] <= self.scene.site["hangar"]["floor_z"] + 0.01)
+        d[on_floor] = np.inf
+        return d, gid
+
+    def check(self, x, y, yaw_deg, tol=0.02):
+        """Returns (collided, clearance_m, what_was_hit, robot_part) for the robot at a floor pose."""
+        p = self.body @ rot_z(yaw_deg).T + np.array([x, y, 0.0])
+        d, gid = self._closest(p)
         i = int(np.argmin(d))
         what = "object" if gid[i] == self.scene.object_id else "hangar"
-        return bool(d[i] < tol), float(d[i]), what
+        return bool(d[i] < tol), float(d[i]), what, str(self.part[i])
+
+
+def static_object_clearance(scene, points):
+    """Distance from installed equipment (sample points) to the object only. The mounts are
+    attached to the hangar, so only contact with the object counts as a collision."""
+    rc = o3d.t.geometry.RaycastingScene()
+    rc.add_triangles(o3d.t.geometry.TriangleMesh.from_legacy(scene.object))
+    q = o3d.core.Tensor(np.asarray(points, np.float32))
+    d = rc.compute_distance(q).numpy()
+    inside = rc.compute_occupancy(q, nsamples=3).numpy() > 0.5  # equipment buried inside the object
+    d[inside] = 0.0
+    return d
 
 
 def score_cloud(scene, cloud_xyz, n_samples=2_000_000, seed=0):

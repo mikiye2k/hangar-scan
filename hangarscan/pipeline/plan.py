@@ -88,11 +88,14 @@ class FloorGrid:
         i, j = self.idx(np.asarray(xy))
         return ~self.blocked[i, j]
 
-    def astar(self, start, goal):
-        """8-connected A*. Returns list of world xy waypoints or None."""
+    def astar(self, start, goal, escape=1.2):
+        """8-connected A*. Returns list of world xy waypoints or None. Cells within `escape` m
+        of the start are passable, so a robot standing inside an obstacle's safety margin can
+        drive out of it."""
         B = self.blocked.copy()
         s, g = tuple(map(int, self.idx(np.asarray(start)))), tuple(map(int, self.idx(np.asarray(goal))))
-        B[s] = False  # the robot's own cell
+        near = np.linalg.norm(self.centers - np.asarray(start)[:2], axis=1) < escape
+        B[near.reshape(self.nx, self.ny)] = False
         if B[g]:
             return None
         D = [(1, 0, 1), (-1, 0, 1), (0, 1, 1), (0, -1, 1), (1, 1, 1.414), (1, -1, 1.414), (-1, 1, 1.414), (-1, -1, 1.414)]
@@ -134,8 +137,9 @@ def simplify(path, grid):
     while i < len(path) - 1:
         j = len(path) - 1
         while j > i + 1:
-            seg = np.linspace(path[i], path[j], max(2, int(np.hypot(*np.subtract(path[j], path[i])) / (grid.cell / 2))))
-            if grid.free(seg).all():
+            seg = np.linspace(path[i], path[j], max(2, int(np.hypot(*np.subtract(path[j], path[i])) / 0.05) + 1))
+            seg = seg[np.linalg.norm(seg - np.asarray(path[0]), axis=1) > 1.2]  # escape zone at the start
+            if not len(seg) or grid.free(seg).all():
                 break
             j -= 1
         out.append(path[j])

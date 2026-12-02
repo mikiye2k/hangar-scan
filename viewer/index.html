@@ -145,18 +145,23 @@ function makeFaro(scale = 1) {
   return g;
 }
 
-// ---------- load everything ----------
-const [log, previewBuf, hangarGeo, huskyParts] = await Promise.all([
-  fetch(`${RUN}/run_log.json`).then(r => r.json()),
-  fetch(`${RUN}/preview.bin`).then(r => r.arrayBuffer()),
+// ---------- loading: static models first, then the run log (polled while the run is live) ----------
+const [hangarGeo, huskyParts] = await Promise.all([
   loadSTL(HANGAR),
   Promise.all(["base_link", "top_chassis", "user_rail", "top_plate", "wheel"].map(n => loadSTL(MODELS + n + ".stl")))
 ]);
+async function fetchLog() {
+  try { const r = await fetch(`${RUN}/run_log.json?t=${Date.now()}`, { cache: "no-store" }); return r.ok ? await r.json() : null; }
+  catch { return null; }
+}
+let log = await fetchLog();
+while (!log || !log.fixed_scanners || !log.fixed_scanners.length) {
+  document.getElementById("loading").textContent = "Waiting for the run to start (scanners locating themselves)…";
+  await new Promise(r => setTimeout(r, 3000));
+  log = await fetchLog();
+}
 document.getElementById("loading").remove();
-document.getElementById("runname").textContent = RUN.split("/").pop();
-document.getElementById("total").textContent = `${(log.time_to_full_scan_s / 60).toFixed(1)} min (simulated)`;
-document.getElementById("stations").textContent = log.rover_stations;
-document.getElementById("ncol").textContent = log.collisions.length;
+document.getElementById("runname").textContent = log.object || RUN.split("/").pop();
 
 // hangar (semi-transparent, roof cut by a clipping plane)
 const roofClip = new THREE.Plane(new THREE.Vector3(0, 0, -1), 23.5);
@@ -168,7 +173,7 @@ const edges = new THREE.LineSegments(new THREE.EdgesGeometry(hangarGeo, 30),
   new THREE.LineBasicMaterial({ color: 0x5d6873, clippingPlanes: [roofClip] })); scene.add(edges);
 const grid = new THREE.GridHelper(80, 40, 0x2c3540, 0x222a33); grid.rotation.x = Math.PI / 2; grid.position.z = 0.005; scene.add(grid);
 
-// survey targets: checkerboards facing into the hangar
+// survey targets (fiducials): checkerboards facing into the hangar
 const targets = new THREE.Group(); scene.add(targets);
 const tex = (() => { const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d");
   for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { x.fillStyle = (i + j) % 2 ? "#111" : "#f4f4f4"; x.fillRect(i * 16, j * 16, 16, 16); }
@@ -180,7 +185,6 @@ for (const p of log.targets) {
   targets.add(m);
 }
 
-// fixed scanners + their mounts
 function label(text, color) {
   const c = document.createElement("canvas"); c.width = 128; c.height = 48; const x = c.getContext("2d");
   x.fillStyle = "rgba(15,18,22,0.85)"; x.fillRect(0, 0, 128, 48);
@@ -190,6 +194,8 @@ function label(text, color) {
   s.scale.set(2.4, 0.9, 1); return s;
 }
 const labels = new THREE.Group(); scene.add(labels);
+
+// fixed scanners + their mounts
 const fixed = {};
 for (const f of log.fixed_scanners) {
   const g = makeFaro(3.0);                      // real model, drawn 3x so it reads at hangar scale
@@ -199,46 +205,27 @@ for (const f of log.fixed_scanners) {
   halo.position.set(...f.pose.t); scene.add(halo);
   const lb = label(f.id, col); lb.position.set(f.pose.t[0], f.pose.t[1], f.pose.t[2] + (f.inverted ? -1.6 : 1.6)); labels.add(lb);
   const p = f.pose.t; let mount;
-  if (f.inverted) mount = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 31 - p[2] - 0.2, 12), faroMat.dark);
-  else mount = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 1.2), faroMat.dark);
-  if (f.inverted) { mount.rotation.x = Math.PI / 2; mount.position.set(p[0], p[1], (31 + p[2]) / 2 + 0.1); }
-  else mount.position.set(p[0], p[1], p[2] - 0.75);
+  if (f.inverted) { mount = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 31 - p[2] - 0.2, 12), faroMat.dark); mount.rotation.x = Math.PI / 2; mount.position.set(p[0], p[1], (31 + p[2]) / 2 + 0.1); }
+  else { mount = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 1.2), faroMat.dark); mount.position.set(p[0], p[1], p[2] - 0.75); }
   scene.add(mount);
-  fixed[f.id] = { obj: g, pose: f.pose, fov: null };
+  fixed[f.id] = { obj: g, pose: f.pose };
 }
 
-// scan windows for FOV wedges
-function fovWedge(win, color, R = 9) {
+function fovWedge(win, color, R) {
   const [a0, a1, e0, e1] = win.map(d => d * Math.PI / 180);
-  const geo = new THREE.SphereGeometry(R, 48, 24, 0, 1, 0, 1);
-  // build our own wedge in azimuth/elevation (three's sphere uses different angle conventions)
-  const pos = [], idx = [], na = 32, ne = 12;
-  pos.push(0, 0, 0);
+  const pos = [0, 0, 0], idx = [], na = 32, ne = 12;
   for (let i = 0; i <= na; i++) for (let j = 0; j <= ne; j++) {
     const a = a0 + (a1 - a0) * i / na, e = e0 + (e1 - e0) * j / ne;
     pos.push(R * Math.cos(e) * Math.cos(a), R * Math.cos(e) * Math.sin(a), R * Math.sin(e));
   }
   const id = (i, j) => 1 + i * (ne + 1) + j;
   for (let i = 0; i < na; i++) for (let j = 0; j < ne; j++) idx.push(id(i, j), id(i + 1, j), id(i + 1, j + 1), id(i, j), id(i + 1, j + 1), id(i, j + 1));
-  for (let i = 0; i < na; i++) { idx.push(0, id(i, 0), id(i + 1, 0), 0, id(i + 1, ne), id(i, ne)); }
-  for (let j = 0; j < ne; j++) { idx.push(0, id(0, j + 1), id(0, j), 0, id(na, j), id(na, j + 1)); }
-  geo.dispose();
+  for (let i = 0; i < na; i++) idx.push(0, id(i, 0), id(i + 1, 0), 0, id(i + 1, ne), id(i, ne));
+  for (let j = 0; j < ne; j++) idx.push(0, id(0, j + 1), id(0, j), 0, id(na, j), id(na, j + 1));
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
   const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false }));
   m.matrixAutoUpdate = false; m.visible = false; return m;
 }
-const fovs = [];
-const tDetect = (log.events.find(e => e.event === "object_detected") || { t: 0 }).t;
-for (const e of log.events) {
-  if (e.event === "fine_scan" || e.event === "station_scan") {
-    const pose = e.event === "fine_scan" ? fixed[e.actor].pose : e.est_pose;
-    const w = fovWedge(e.window_deg, 0xf5b31a, e.event === "fine_scan" ? 14 : 6);
-    w.matrix.copy(m4(pose)); scene.add(w);
-    const t0 = e.event === "fine_scan" ? e.t : e.t, t1 = t0 + e.duration_s;
-    fovs.push({ mesh: w, t0, t1, actor: e.actor, win: e.window_deg });
-  }
-}
-// coarse detection: full-dome pulse per fixed scanner
 const domes = Object.values(fixed).map(f => { const d = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12),
   new THREE.MeshBasicMaterial({ color: 0xf5b31a, wireframe: true, transparent: true, opacity: 0.25 }));
   d.position.set(...f.pose.t); d.visible = false; scene.add(d); return d; });
@@ -257,77 +244,110 @@ const wheels = [];
 for (const [x, y] of [[0.256, 0.2775], [0.256, -0.2775], [-0.256, 0.2775], [-0.256, -0.2775]]) {
   const w = new THREE.Mesh(wheelG, black); w.position.set(x, y, 0.03282); body.add(w); wheels.push(w);
 }
-const mastH = 0.90 - 0.105 * 1.0 - (0.13228 + plateZ);
+const mastH = 0.90 - 0.105 - (0.13228 + plateZ);
 const mast = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.045, mastH), grey); mast.position.z = 0.13228 + plateZ + mastH / 2; rover.add(mast);
 const roverFaro = makeFaro(1.0); roverFaro.position.z = 0.90; rover.add(roverFaro);
 const roverLabel = label("M1", 0xff4d6d); roverLabel.position.z = 2.2; rover.add(roverLabel);
-const traj = log.rover_trajectory;
-const pathGeo = new THREE.BufferGeometry().setFromPoints(traj.map(p => new THREE.Vector3(p.x, p.y, 0.03)));
-const path = new THREE.Line(pathGeo, new THREE.LineBasicMaterial({ color: 0xff4d6d })); scene.add(path);
-const stationMarks = log.events.filter(e => e.event === "station_scan").map(e => {
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.02, 24), new THREE.MeshBasicMaterial({ color: 0xff4d6d, transparent: true, opacity: 0.5 }));
-  m.rotation.x = Math.PI / 2; m.position.set(e.xy[0], e.xy[1], 0.02); scene.add(m); return m; });
-const dist = [0]; for (let i = 1; i < traj.length; i++) dist.push(dist[i - 1] + Math.hypot(traj[i].x - traj[i - 1].x, traj[i].y - traj[i - 1].y));
+const dk = log.dock || [-35, -31, 0]; rover.position.set(dk[0], dk[1], 0);
+const path = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xff4d6d })); scene.add(path);
+
+// ---------- dynamic content, rebuilt / extended whenever the log grows ----------
+const fovs = [], stationMarks = [], colMarks = [], clouds = [];
+let traj = [], dist = [0], evs = [], T = 1, tDetect = 0, complete = false, nEvents = 0, nCol = 0;
+const tFov = document.getElementById("tFov"), tPts = document.getElementById("tPts"), tPathEl = document.getElementById("tPath");
+
+async function applyLog(lg) {
+  log = lg; complete = !!lg.complete;
+  tDetect = (lg.events.find(e => e.event === "object_detected") || { t: 0 }).t;
+  for (const e of lg.events.slice(nEvents)) {
+    if (e.event === "fine_scan" || e.event === "station_scan") {
+      const pose = e.event === "fine_scan" ? fixed[e.actor].pose : e.est_pose;
+      const w = fovWedge(e.window_deg, 0xf5b31a, e.event === "fine_scan" ? 14 : 6);
+      w.matrix.copy(m4(pose)); scene.add(w);
+      fovs.push({ mesh: w, t0: e.t, t1: e.t + e.duration_s, actor: e.actor, win: e.window_deg });
+    }
+    if (e.event === "station_scan") {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.02, 24), new THREE.MeshBasicMaterial({ color: 0xff4d6d, transparent: true, opacity: 0.5 }));
+      m.rotation.x = Math.PI / 2; m.position.set(e.xy[0], e.xy[1], 0.02); m.visible = tPathEl.checked; scene.add(m); stationMarks.push(m);
+    }
+  }
+  nEvents = lg.events.length;
+  for (const c of lg.collisions.slice(nCol)) {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.4, 16, 8), new THREE.MeshBasicMaterial({ color: 0xff2020 }));
+    m.position.set(c.at[0], c.at[1], c.at.length > 2 ? c.at[2] + 0.5 : 0.5); m.visible = false; scene.add(m); colMarks.push({ m, t: c.t });
+  }
+  nCol = lg.collisions.length;
+  // new scan samples
+  for (const p of lg.previews.slice(clouds.length)) {
+    const buf = await fetch(`${RUN}/${p.file}`).then(r => r.arrayBuffer());
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(buf), 3));
+    const c = new THREE.Points(g, new THREE.PointsMaterial({ color: SENSOR_COLOR(p.sensor), size: 0.06, sizeAttenuation: true }));
+    c.frustumCulled = false; scene.add(c); clouds.push({ c, p });
+  }
+  // rover path
+  traj = lg.rover_trajectory.length ? lg.rover_trajectory : [{ t: 0, x: dk[0], y: dk[1], yaw: 0 }];
+  path.geometry.dispose(); path.geometry = new THREE.BufferGeometry().setFromPoints(traj.map(p => new THREE.Vector3(p.x, p.y, 0.03)));
+  dist = [0]; for (let i = 1; i < traj.length; i++) dist.push(dist[i - 1] + Math.hypot(traj[i].x - traj[i - 1].x, traj[i].y - traj[i - 1].y));
+  // timeline
+  T = complete ? Math.max(lg.time_to_full_scan_s || 0, traj[traj.length - 1].t) : Math.max(1, lg.sim_time_known_s || 0);
+  evs = [...lg.events.map(e => ({ t: e.t + (e.duration_s || 0), text: describe(e) })),
+    ...lg.collisions.map(c => ({ t: c.t, text: `<span class="col">COLLISION</span> ${c.robot} ${c.part || ""} with ${c.with}` })),
+    ...((lg.power || {}).charges || []).map(c => ({ t: c.t_start, text: `M1 docked to charge (${(c.duration_s / 60).toFixed(0)} min)` }))].sort((a, b) => a.t - b.t);
+  document.getElementById("total").textContent = complete ? `${(lg.time_to_full_scan_s / 60).toFixed(1)} min (simulated)` : `running… ${fmt(T)} simulated so far`;
+  document.getElementById("stations").textContent = complete ? lg.rover_stations : lg.events.filter(e => e.event === "station_scan").length;
+  document.getElementById("ncol").textContent = lg.collisions.length;
+  shownEv = -1;
+}
+function describe(e) {
+  if (e.event === "localize+detect_scan") return `${e.actor} located from ${e.targets} targets, coarse dome scan`;
+  if (e.event === "localize_failed") return `${e.actor} could not see enough targets, left out`;
+  if (e.event === "object_detected") return `Object detected`;
+  if (e.event === "fine_scan") return `${e.actor} fine scan: ${(e.points / 1e6).toFixed(1)} M points`;
+  if (e.event === "station_scan") return `${e.station} scan at (${e.xy[0].toFixed(1)}, ${e.xy[1].toFixed(1)}), pose by ${e.localization}`;
+  return e.event;
+}
 function roverAt(t) {
   if (t <= traj[0].t) return { x: traj[0].x, y: traj[0].y, yaw: traj[0].yaw, d: 0 };
   for (let i = 1; i < traj.length; i++) if (t <= traj[i].t) {
     const a = traj[i - 1], b = traj[i], f = (t - a.t) / Math.max(1e-6, b.t - a.t);
     let dy = b.yaw - a.yaw; dy = ((dy + 540) % 360) - 180;
     const moving = Math.hypot(b.x - a.x, b.y - a.y) > 1e-3;
-    const yaw = moving ? b.yaw : a.yaw + dy * f;
-    return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, yaw, d: dist[i - 1] + (dist[i] - dist[i - 1]) * f };
+    return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, yaw: moving ? b.yaw : a.yaw + dy * f, d: dist[i - 1] + (dist[i] - dist[i - 1]) * f };
   }
   const l = traj[traj.length - 1]; return { x: l.x, y: l.y, yaw: l.yaw, d: dist[dist.length - 1] };
 }
 
-// collisions
-const colMarks = log.collisions.map(c => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.4, 16, 8), new THREE.MeshBasicMaterial({ color: 0xff2020 }));
-  m.position.set(c.at[0], c.at[1], 0.5); m.visible = false; scene.add(m); return { m, t: c.t }; });
-
-// ---------- scanned points, revealed as each scan runs ----------
-const all = new Float32Array(previewBuf);
-const clouds = log.previews.map(p => {
-  const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.BufferAttribute(all.subarray(p.start * 3, (p.start + p.count) * 3), 3));
-  const c = new THREE.Points(g, new THREE.PointsMaterial({ color: SENSOR_COLOR(p.sensor), size: 0.06, sizeAttenuation: true }));
-  c.frustumCulled = false; scene.add(c); return { c, p };
-});
-
-// ---------- timeline ----------
-const T = Math.max(log.time_to_full_scan_s, traj[traj.length - 1].t);
+// ---------- controls ----------
 const soc = (arr, t) => { let v = 1; for (const s of arr) { if (s.t > t) break; v = s.soc; } return v; };
-const evs = [...log.events.map(e => ({ t: e.t + (e.duration_s || 0), text: describe(e) })),
-  ...log.collisions.map(c => ({ t: c.t, text: `<span class="col">COLLISION</span> ${c.robot} with ${c.with}` })),
-  ...((log.power || {}).charges || []).map(c => ({ t: c.t_start, text: `M1 docked to charge (${(c.duration_s / 60).toFixed(0)} min)` }))].sort((a, b) => a.t - b.t);
-function describe(e) {
-  if (e.event === "localize+detect_scan") return `${e.actor} located from ${e.targets} targets, coarse dome scan`;
-  if (e.event === "object_detected") return `Object detected`;
-  if (e.event === "fine_scan") return `${e.actor} fine scan: ${(e.points / 1e6).toFixed(1)} M points`;
-  if (e.event === "station_scan") return `${e.station} scan at (${e.xy[0].toFixed(1)}, ${e.xy[1].toFixed(1)}), pose by ${e.localization}`;
-  return e.event;
-}
 let t = 0, playing = params.get("autoplay") === "1", last = performance.now(), shownEv = -1;
 if (playing) document.getElementById("play").textContent = "❚❚ Pause";
 const slider = document.getElementById("slider"), speedSel = document.getElementById("speed");
-document.getElementById("play").onclick = e => { playing = !playing; e.target.textContent = playing ? "❚❚ Pause" : "▶ Play"; if (t >= T) t = 0; };
+document.getElementById("play").onclick = e => { playing = !playing; e.target.textContent = playing ? "❚❚ Pause" : "▶ Play"; if (complete && t >= T) t = 0; };
 slider.oninput = () => { t = slider.value / 1000 * T; shownEv = -1; };
-const vis = (id, objs) => { const el = document.getElementById(id); const f = () => objs().forEach(o => o.visible = el.checked); el.onchange = f; return el; };
-const tHangar = vis("tHangar", () => [hangar, edges]);
+const vis = (id, objs) => { const el = document.getElementById(id); el.onchange = () => objs().forEach(o => o.visible = el.checked); return el; };
+vis("tHangar", () => [hangar, edges]);
 document.getElementById("tRoof").onchange = e => { const cp = e.target.checked ? [roofClip] : []; hangarMat.clippingPlanes = cp; edges.material.clippingPlanes = cp; hangarMat.needsUpdate = edges.material.needsUpdate = true; };
 vis("tTargets", () => [targets]); vis("tPath", () => [path, ...stationMarks]); vis("tLabels", () => [labels, roverLabel]);
-const tFov = document.getElementById("tFov"), tPts = document.getElementById("tPts");
 let follow = false;
 document.getElementById("camOver").onclick = () => { follow = false; camera.position.set(-70, -85, 60); controls.target.set(0, 0, 6); };
 document.getElementById("camRover").onclick = () => { follow = true; };
 
+await applyLog(log);
+// live mode: keep pulling the log until the run is complete; playback is limited to the simulated time known so far
+(async function poll() {
+  while (!complete) {
+    await new Promise(r => setTimeout(r, 4000));
+    const lg = await fetchLog();
+    if (lg && (lg.complete || lg.events.length !== nEvents || lg.previews.length !== clouds.length)) await applyLog(lg);
+  }
+})();
+
 function update() {
-  // rover pose + wheels
   const r = roverAt(t);
   rover.position.set(r.x, r.y, 0); rover.rotation.set(0, 0, r.yaw * Math.PI / 180);
   wheels.forEach(w => w.rotation.y = r.d / 0.1651);
-  if (follow) { controls.target.set(r.x, r.y, 1); }
-  // scanners: FOV wedges, head yaw sweep, mirror spin
-  for (const f of Object.values(fixed)) { f.obj.userData.mirror.rotation.y = 0; }
+  if (follow) controls.target.set(r.x, r.y, 1);
+  for (const f of Object.values(fixed)) f.obj.userData.mirror.rotation.y = 0;
   roverFaro.userData.mirror.rotation.y = 0;
   for (const f of fovs) {
     const on = t >= f.t0 && t <= f.t1;
@@ -338,21 +358,20 @@ function update() {
       faro.userData.head.rotation.z = az; faro.userData.mirror.rotation.y = performance.now() / 40;
     }
   }
-  domes.forEach((d, i) => { const on = t < tDetect; d.visible = on && tFov.checked; if (on) d.scale.setScalar(2 + 10 * ((t / Math.max(1, tDetect)) % 1)); });
+  domes.forEach(d => { const on = t < tDetect; d.visible = on && tFov.checked; if (on) d.scale.setScalar(2 + 10 * ((t / Math.max(1, tDetect)) % 1)); });
   if (t < tDetect) Object.values(fixed).forEach(f => { f.obj.userData.head.rotation.z = t / Math.max(1, tDetect) * Math.PI * 2; f.obj.userData.mirror.rotation.y = performance.now() / 40; });
-  // points grow during each scan
   for (const { c, p } of clouds) {
     const k = Math.min(1, Math.max(0, (t - p.t0) / Math.max(1e-6, p.t1 - p.t0)));
     c.geometry.setDrawRange(0, Math.floor(p.count * k)); c.visible = tPts.checked && k > 0;
   }
   colMarks.forEach(c => c.m.visible = t >= c.t);
-  // HUD
   const pw = log.power || {};
   document.getElementById("g1").style.width = (100 * soc(pw.M1_husky_soc || [], t)).toFixed(1) + "%";
   document.getElementById("g2").style.width = (100 * soc(pw.M1_faro_soc || [], t)).toFixed(1) + "%";
-  document.getElementById("phase").textContent = t < tDetect ? "Locate from targets + detect object"
-    : t < log.fixed_done_s ? "Fixed fine scans + rover underside scans" : t < T ? "Rover underside scans" : "Done: stitched point cloud";
-  document.getElementById("time").textContent = `${fmt(t)} / ${fmt(T)}`;
+  const live = complete ? "" : " · LIVE (run still computing)";
+  document.getElementById("phase").textContent = (t < tDetect ? "Locate from targets + detect object"
+    : !complete || t < (log.fixed_done_s || 0) ? "Fine scans + rover underside scans" : t < T ? "Rover underside scans" : "Done: stitched point cloud") + live;
+  document.getElementById("time").textContent = `${fmt(t)} / ${fmt(T)}${complete ? "" : "+"}`;
   slider.value = Math.round(t / T * 1000);
   let n = 0; while (n < evs.length && evs[n].t <= t) n++;
   if (n !== shownEv) { shownEv = n; document.getElementById("logrows").innerHTML = evs.slice(0, n).reverse().map(e => `<div><span class="t">${fmt(e.t)}</span>${e.text}</div>`).join(""); }
@@ -360,7 +379,10 @@ function update() {
 
 function frame(now) {
   const dt = (now - last) / 1000; last = now;
-  if (playing) { t = Math.min(T, t + dt * Number(speedSel.value)); if (t >= T) { playing = false; document.getElementById("play").textContent = "▶ Play"; } }
+  if (playing) {
+    t = Math.min(T, t + dt * Number(speedSel.value));
+    if (t >= T && complete) { playing = false; document.getElementById("play").textContent = "▶ Play"; }
+  }
   update(); controls.update(); renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }

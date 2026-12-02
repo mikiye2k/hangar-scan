@@ -28,6 +28,23 @@
       "_power_note": "Fixed units run on the FARO AC power supply from catwalk outlets (no battery drain). The rover unit runs on its own battery.",
       "mass_kg": 4.4,
       "verify": true
+    },
+    "sick_tim571": {
+      "make": "SICK",
+      "model": "TiM571-2050101",
+      "type": "2-D safety/navigation lidar on the rover",
+      "datasheet": "https://www.sick.com/us/en/catalog/products/lidar-and-radar-sensors/lidar-sensors/tim/tim571-2050101/p/p412444",
+      "range_min_m": 0.05,
+      "range_max_m": 25.0,
+      "fov_horizontal_deg": 270.0,
+      "angular_resolution_deg": 0.33,
+      "scan_rate_hz": 15,
+      "ranging_noise_mm": 20.0,
+      "mount_height_m": 0.28,
+      "localization_sigma_m": 0.03,
+      "localization_heading_sigma_deg": 0.5,
+      "_note": "Localization: scan matching against the published hangar map (AMCL-type), typical error a few cm.",
+      "verify": true
     }
   },
   "platforms": {
@@ -39,15 +56,14 @@
       "length_m": 0.99,
       "width_m": 0.67,
       "height_m": 0.39,
-      "scanner_mast_height_m": 0.90,
+      "scanner_mast_height_m": 0.9,
       "max_speed_m_s": 1.0,
       "cruise_speed_m_s": 0.7,
       "turn_rate_deg_s": 45.0,
       "battery_life_h": 3.0,
       "battery_life_idle_h": 8.0,
       "battery_charge_h": 2.0,
-      "battery_reserve_frac": 0.20,
-      "odometry_drift_pct": 2.0,
+      "battery_reserve_frac": 0.2,
       "verify": true
     }
   }

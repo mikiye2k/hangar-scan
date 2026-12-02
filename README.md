@@ -22,9 +22,10 @@ instruments.
 | Fixed scanners, 12 m catwalks | FARO Focus Premium 150 | 6 | upper sides, detection |
 | Fixed scanners, 6 m catwalks | FARO Focus Premium 150 | 4 | lower sides, nose and tail |
 | Mobile scanner | FARO Focus Premium 150 on a Clearpath Husky A200 | 1 + 1 | undersides, belly, wing lower surfaces |
+| Rover navigation lidar | SICK TiM571 2-D lidar on the Husky | 1 | localization (~3 cm) and obstacle detection while driving |
 | Survey targets | printed coded checkerboards on the walls | 160 | mm-level pose of every scan |
 
-14 perception sensors in total (limit 20). Survey targets are not sensors (FAQ).
+15 perception sensors in total (limit 20). Survey targets are not sensors (FAQ).
 
 ## How it works
 
@@ -35,8 +36,10 @@ instruments.
 3. **Fine scan.** Each fixed scanner scans only the angular window around the
    object, with the step chosen for a target point spacing on the object.
 4. **Rover.** The rover picks stations that see the most unseen underside area
-   per second, drives there on A* paths through sensed-free floor, localizes
-   from targets (ICP fallback), and scans upward. What it sees updates its map.
+   per second, drives there on A* paths through sensed-free floor (its 2-D lidar
+   localizes it against the hangar map and stops it to replan if the way is
+   blocked), localizes from targets at each station (ICP fallback), and scans.
+   What it sees updates its map.
 5. **Power (rule 3).** The Husky and the rover's FARO run on batteries, modeled
    from datasheet life and charge times. Before each station the rover checks it
    can drive there, scan and get back to its dock with a 20 % reserve; if not, it

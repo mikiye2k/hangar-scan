@@ -139,8 +139,9 @@ app = FastAPI(title="Hangar Scan Challenge - simulation link")
 @app.post("/api/jobs")
 async def create_job(file: UploadFile = File(...), quality: str = Form("standard"), seed: int = Form(0),
                      mode: str = Form("live"), placement: str = Form("as_is")):
-    if quality not in executor.QUALITY:
-        raise HTTPException(400, f"quality must be one of {list(executor.QUALITY)}")
+    allowed = ["quick", "standard"] if os.environ.get("HANGAR_BACKEND") == "modal" else list(executor.QUALITY)
+    if quality not in allowed:
+        raise HTTPException(400, f"quality must be one of {allowed}")
     if not file.filename.lower().endswith(".stl"):
         raise HTTPException(400, "upload an .stl file")
     jid = uuid.uuid4().hex[:12]

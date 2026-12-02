@@ -33,11 +33,11 @@
       <div class="row">
         <div><label>Object STL</label><input type="file" name="file" accept=".stl" required></div>
         <div><label>Mode</label>
-          <select name="mode"><option value="live">Live: watch the run in 3-D with fast-forward</option><option value="background">Background: run in the background, download when done</option></select></div>
+          <select name="mode"><option value="live">Live: watch the run in 3-D while it runs, with fast-forward</option><option value="background">Background: run in the background, download when done</option></select></div>
       </div>
       <div class="row">
         <div><label>Point density</label>
-          <select name="quality"><option value="quick">Quick (15 mm spacing, ~2-5 min)</option><option value="standard" selected>Standard (8 mm spacing, ~5-15 min)</option><option value="high">High (5 mm spacing, slow)</option></select></div>
+          <select name="quality"><option value="quick">Quick (15 mm spacing, ~2-5 min)</option><option value="standard" selected>Standard (8 mm spacing, ~5-15 min)</option></select></div>
         <div><label>Object placement</label>
           <select name="placement"><option value="as_is" selected>As in the STL file (hangar frame, metres)</option><option value="random">Random position and heading (robustness test)</option></select></div>
       </div>
@@ -85,6 +85,9 @@ async function showJob(id) {
     $("jstatus").textContent = j.status; $("jstatus").className = "status " + j.status;
     $("queue").textContent = j.status === "queued" ? `(${j.queue_ahead} run(s) ahead)` : "";
     if (j.log.length) { $("log").textContent += j.log.join("\n") + "\n"; $("log").scrollTop = 1e9; since = j.log_len; }
+    if (j.mode === "live" && !opened && (j.status === "running" || j.status === "done")) {
+      opened = true; $("frame").src = `/viewer/?run=/runs/${id}&autoplay=1`; $("live").classList.remove("hide");
+    }
     if (j.status === "done") {
       $("links").innerHTML = `<a class="primary" href="${j.files.ply}" download>Download point cloud (PLY)</a>
         <a href="${j.files.report}" download>Download run report (JSON)</a>
@@ -95,7 +98,6 @@ async function showJob(id) {
         ["Simulator audit: coverage within 3 / 10 / 100 mm", `${a.coverage_3mm_pct} / ${a.coverage_10mm_pct} / ${a.coverage_100mm_pct} %`],
         ["Simulator audit: RMS point error", a.rms_error_mm + " mm"]].map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("");
       $("result").classList.remove("hide");
-      if (j.mode === "live" && !opened) { opened = true; $("frame").src = j.files.playback; $("live").classList.remove("hide"); }
       return;
     }
     if (j.status === "failed") { $("links").textContent = "Run failed: " + j.error; return; }

@@ -18,17 +18,23 @@ print("create:", r.status_code, r.json())
 jid = r.json()["id"]
 assert c.get(f"/job/{jid}").status_code == 200
 t0 = time.time()
+live_frames = []  # (scans, events) seen in the partial log while the run was still going
 while True:
     j = c.get(f"/api/jobs/{jid}").json()
     if j["status"] in ("done", "failed"):
         break
-    time.sleep(3)
+    lr = c.get(f"/runs/{jid}/run_log.json")
+    if lr.status_code == 200 and not lr.json().get("complete"):
+        lg = lr.json()
+        live_frames.append((len(lg["previews"]), len(lg["events"])))
+    time.sleep(2)
+print("live mode: partial logs seen while running (scans, events):", sorted(set(live_frames))[:6], "...")
 print("status:", j["status"], f"after {time.time() - t0:.0f} s", j.get("error", ""))
 for name, url in j["files"].items():
     resp = c.get(url)
     print(f"  {name:9s} {url:55s} -> {resp.status_code}, {len(resp.content):,} bytes")
 for url in ["/", "/viewer/", "/viewer/models/husky/wheel.stl", "/data/hangar.stl",
-            f"/runs/{jid}/run_log.json", f"/runs/{jid}/preview.bin"]:
+            f"/runs/{jid}/run_log.json", f"/runs/{jid}/previews/000.bin"]:
     print(f"  {url:55s} -> {c.get(url).status_code}")
 print("bad upload:", c.post("/api/jobs", files={"file": ("x.txt", b"hi")}).status_code)
 print("audit:", {k: j["audit"][k] for k in ("coverage_3mm_pct", "coverage_100mm_pct", "collisions", "time_to_full_scan_s")})

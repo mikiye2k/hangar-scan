@@ -10,17 +10,15 @@ import time
 from pathlib import Path
 
 import numpy as np
-
 from scipy.spatial import cKDTree
 
 from .common import Pose, load_json, rot_z, small_rotation, surveyed_targets
 from .pipeline import detect, localize, merge, plan
 from .pipeline.battery import Battery
 from .pipeline.hangar_map import HangarMap
-from .truth.audit import CollisionChecker, score_cloud
-from .truth.scanner import TruthScanner
+from .truth.audit import CollisionChecker, score_cloud, static_object_clearance
+from .truth.scanner import TruthScanner, lidar2d_scan
 from .truth.scene import TruthScene
-
 
 LOG_HOOK = None  # optional callable(str), used by the web app to stream progress
 
@@ -35,8 +33,12 @@ def log(msg):
 QUALITY = {
     "quick": dict(target_spacing_mm=15.0, max_rays_per_scan=3_000_000, rover_max_stations=20),
     "standard": dict(target_spacing_mm=8.0, max_rays_per_scan=10_000_000, rover_max_stations=20),
-    "high": {},  # config/site.json values
+    "high": {},  # config/site.json values (local use: needs a large machine)
 }
+
+
+def _r(v, n=3):
+    return [round(float(x), n) for x in v]
 
 
 def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard", rover_battery_h=None,
@@ -44,6 +46,7 @@ def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard
     t_wall = time.time()
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
+    (out / "previews").mkdir(exist_ok=True)
     rng = np.random.default_rng(seed)
     hw, site = load_json("hardware.json"), load_json("site.json")
     spec = hw["sensors"]["faro_focus_premium_150"]
@@ -63,15 +66,37 @@ def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard
     # ---------------- pipeline knowledge ----------------
     hmap = HangarMap(hangar_stl, site)
     surveyed, _ = surveyed_targets(site)
+    dock = np.array(site["rover"]["dock"], float)
 
-    events, scans = [], []  # scans: (tag, scan_id, est_pose, cleaned world points)
+    events, scans, previews, collisions = [], [], [], []
     rate = spec["measurement_rate_pts_per_s"]
     sensor_tags = {}
+    fixed = []
+    traj = []
+    charges = []
+    batteries = {}
 
     def tag_of(sid):
         return sensor_tags.setdefault(sid, len(sensor_tags))
 
-    previews = []  # (scan_id, sensor_id, t0, t1, sample points) for the 3-D playback viewer
+    def publish(complete=False, extra=None):
+        """Write the playback log so far. The live viewer polls it while the run is going."""
+        t_known = max([e["t"] + e.get("duration_s", 0) for e in events] + [p["t"] for p in traj] + [0.0])
+        lg = {"complete": complete, "object": Path(str(object_stl)).name, "seed": seed, "quality": quality,
+              "sim_time_known_s": round(t_known, 1), "sensor_tags": sensor_tags,
+              "fixed_scanners": [{"id": f["spec"]["id"], "level": f["spec"]["level"],
+                                  "inverted": f["spec"]["inverted"], "pose": f["est"].as_dict()} for f in fixed],
+              "targets": surveyed.round(4).tolist(), "dock": dock.tolist(),
+              "events": events, "rover_trajectory": traj, "collisions": collisions,
+              "power": {"fixed_scanners": "mains (FARO AC power supply on catwalk/roof outlets)",
+                        **{k: b.as_list() for k, b in batteries.items()}, "charges": charges},
+              "previews": [{"scan": p[0], "sensor": p[1], "t0": round(p[2], 1), "t1": round(p[3], 1),
+                            "file": f"previews/{i:03d}.bin", "count": int(len(p[4]))} for i, p in enumerate(previews)]}
+        lg.update(extra or {})
+        tmp = out / "run_log.json.tmp"
+        tmp.write_text(json.dumps(lg, indent=1))
+        tmp.replace(out / "run_log.json")
+        return lg
 
     def keep_scan(sensor_id, scan_id, est, pts, obj_pts, t0, t1):
         """Register one scan at its estimated pose and clean it right away (keeps memory low)."""
@@ -80,40 +105,62 @@ def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard
         w, _ = merge.clean(w, np.full(len(w), tag, np.uint8), hmap, cKDTree(obj_pts), voxel=voxel)
         scans.append((tag, scan_id, est, w))
         k = min(len(w), 60_000)
-        previews.append((scan_id, sensor_id, t0, t1, w[rng.choice(len(w), k, replace=False)] if k else w))
+        sample = w[rng.choice(len(w), k, replace=False)] if k else w
+        (out / "previews" / f"{len(previews):03d}.bin").write_bytes(np.ascontiguousarray(sample, np.float32).tobytes())
+        previews.append((scan_id, sensor_id, t0, t1, sample))
         return w
 
     # ===== Phase 1: fixed scanners localize from targets and run a coarse detection scan (in parallel)
-    fixed = []
     step_det = np.radians(sc["detect_step_deg"])
     coarse_world = []
     t_detect = 0.0
+    installed = []  # true poses of every installed scanner, for the truth-side collision audit
     for fs in site["fixed_scanners"]:
         true_pose = scene.true_fixed_pose(fs)
+        installed.append((fs, true_pose))
         dev = TruthScanner(scene, true_pose, spec, rng)
         ids, meas = dev.observe_targets()
         est, rms, n = localize.localize(ids, meas, surveyed)
-        if est is None:
-            raise RuntimeError(f"{fs['id']}: only {n} targets visible, cannot localize")
+        if est is None:  # its view of the wall targets is blocked: run without this scanner
+            log(f"{fs['id']}: only {n} targets visible, cannot localize; scanner left out of this run")
+            events.append({"t": 0.0, "actor": fs["id"], "event": "localize_failed", "targets": n})
+            continue
         pts, nr = dev.scan(0.0, 2 * np.pi, np.radians(spec["elevation_min_deg"]), np.radians(spec["elevation_max_deg"]), step_det)
         coarse_world.append(est.to_world(pts))
         dt = nr / rate + spec["scan_overhead_s"]
         t_detect = max(t_detect, dt)
         pos_err = 1000 * np.linalg.norm(est.t - true_pose.t)
-        fixed.append({"spec": fs, "dev": dev, "est": est})
+        fixed.append({"spec": fs, "dev": dev, "est": est, "true": true_pose})
         events.append({"t": 0.0, "actor": fs["id"], "event": "localize+detect_scan", "targets": n,
                        "target_rms_mm": round(rms, 3), "duration_s": round(dt, 1), "est_pose": est.as_dict()})
-        log(f"{fs['id']}: {n} targets, fit rms {rms:.2f} mm (true pose error {pos_err:.2f} mm, audit only), coarse pts {len(pts):,}")
+        log(f"{fs['id']}: {n} targets, fit rms {rms:.2f} mm (audit: true pose error {pos_err:.2f} mm), coarse pts {len(pts):,}")
+    if len(fixed) < 3:
+        raise RuntimeError(f"only {len(fixed)} fixed scanners could localize")
 
-    dock = np.array(site["rover"]["dock"])
-    dock_box = (dock - [1.0, 1.0, 0.0], dock + [1.0, 1.0, 1.4])
+    # Truth audit (rules 11, 17): installed scanners and their mounts must not touch the object.
+    for fs, tp in installed:
+        c = tp.t
+        if fs["inverted"]:  # roof hanger rod up to the roof
+            mount = np.c_[np.full(20, c[0]), np.full(20, c[1]), np.linspace(c[2], site["hangar"]["ridge_z"], 20)]
+        else:  # catwalk bracket below the scanner
+            mount = np.c_[np.full(10, c[0]), np.full(10, c[1]), np.linspace(c[2] - 1.35, c[2], 10)]
+        head = c + np.random.default_rng(0).uniform(-0.17, 0.17, (60, 3))
+        d = static_object_clearance(scene, np.vstack([head, mount]))
+        if d.min() < 0.02:
+            part = "scanner head" if d[:60].min() < 0.02 else "mount"
+            collisions.append({"t": 0.0, "robot": fs["id"], "part": part, "with": "object",
+                               "at": _r(c), "note": "the object was placed into installed equipment"})
+            log(f"COLLISION (audit): object touches {fs['id']} {part}")
+
+    dock_box = (dock - [0.6, 0.45, 0.0], dock + [0.6, 0.45, 1.1])  # the parked rover's own footprint
     obj = detect.detect_object(np.concatenate(coarse_world), hmap, exclude_boxes=[dock_box])
     if len(obj) == 0:
         raise RuntimeError("no object detected")
     lo, hi = obj.min(0), obj.max(0)
     log(f"object detected: {len(obj):,} voxels, bbox {np.round(lo, 2)} .. {np.round(hi, 2)}")
     events.append({"t": round(t_detect, 1), "actor": "pipeline", "event": "object_detected",
-                   "bbox": [lo.round(3).tolist(), hi.round(3).tolist()]})
+                   "bbox": [_r(lo), _r(hi)]})
+    publish()
 
     # ===== Phase 2: fixed scanners run fine window scans of the object (in parallel)
     t_fixed_end = t_detect
@@ -131,60 +178,104 @@ def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard
                        "window_deg": [round(np.degrees(v), 2) for v in (win["az0"], win["az1"], win["el0"], win["el1"])],
                        "duration_s": round(dt, 1)})
         log(f"{sid}: fine scan {nr:,} rays -> {len(pts):,} pts, step {np.degrees(win['step']):.4f} deg, {dt:.0f} s")
+        publish()
 
     # ===== Phase 3: rover visits stations under/around the object (starts after detection)
     grid = plan.FloorGrid(site, hmap, robot_top=rover_hw["scanner_mast_height_m"] + 0.15,
                           inflate=sc["rover_clearance_m"])
     sensed = detect.voxel_down(np.concatenate(coarse_world + [s[3] for s in scans]), 0.05)
     sensed = sensed[hmap.not_hangar(sensed, 0.1)]
+    sensed = sensed[~np.all((sensed >= dock_box[0]) & (sensed <= dock_box[1]), axis=1)]
     grid.add_obstacles(sensed)
     under = plan.UndersideTargets(obj, rover_hw["scanner_mast_height_m"], fixed_xy=[f["est"].t for f in fixed])
     view_r = 9.0
-    body = [((-0.5, -0.35, 0.05), (0.5, 0.35, rover_hw["height_m"])),
-            ((-0.12, -0.12, rover_hw["height_m"]), (0.12, 0.12, rover_hw["scanner_mast_height_m"] + 0.15))]
+    body = [("chassis", (-0.5, -0.35, 0.05), (0.5, 0.35, rover_hw["height_m"])),
+            ("scanner mast", (-0.12, -0.12, rover_hw["height_m"]), (0.12, 0.12, rover_hw["scanner_mast_height_m"] + 0.15))]
     checker = CollisionChecker(scene, body)
     ref_cloud = detect.voxel_down(np.concatenate([s[3] for s in scans]), 0.01) if scans else None
 
+    # st["xy"], st["yaw"]: where the PIPELINE believes the rover is. The truth adds odometry error.
     st = {"xy": dock[:2].copy(), "yaw": float(site["rover"]["dock_yaw_deg"]), "t": t_detect, "min_clear": 1e9}
-    traj = [{"t": round(st["t"], 2), "x": float(st["xy"][0]), "y": float(st["xy"][1]), "yaw": st["yaw"]}]
-    collisions = []
+    traj.append({"t": round(st["t"], 2), "x": float(st["xy"][0]), "y": float(st["xy"][1]), "yaw": st["yaw"]})
     speed = rover_hw["cruise_speed_m_s"]
+    lidar = hw["sensors"]["sick_tim571"]
+    loc_sigma = lidar["localization_sigma_m"]  # 2-D lidar scan matching against the hangar map
     # rule 3: the Husky and the rover's FARO run on batteries; fixed FARO units run on mains power
-    bat_plat = Battery("M1 Husky A300", rover_hw["battery_life_h"], rover_hw["battery_charge_h"],
+    bat_plat = Battery("M1 Husky A200", rover_hw["battery_life_h"], rover_hw["battery_charge_h"],
                        rover_hw.get("battery_life_idle_h"))
     bat_scan = Battery("M1 FARO Focus", spec["battery_life_h"], spec["battery_charge_h"])
+    batteries.update(M1_husky_soc=bat_plat, M1_faro_soc=bat_scan)
     reserve = rover_hw.get("battery_reserve_frac", 0.2)
-    charges = []
+
+    def lidar_check(a, yaw, rest):
+        """2-D lidar sweep from where the rover is (truth casts from the true pose, the pipeline
+        places the returns at its estimated pose). New obstacles go into the floor map; returns
+        False if the rest of the planned path is now blocked."""
+        true_xy = a + err
+        pts_s = lidar2d_scan(scene, true_xy[0], true_xy[1], yaw, lidar, rng)
+        if len(pts_s):
+            w = pts_s @ rot_z(yaw).T + np.array([a[0], a[1], 0.0])
+            w = w[hmap.not_hangar(w, 0.15)]
+            w = w[~np.all((w >= dock_box[0]) & (w <= dock_box[1]), axis=1)]
+            if len(w):
+                grid.add_obstacles(w)
+        seg = np.vstack([np.linspace(p, q, max(2, int(np.linalg.norm(np.subtract(q, p)) / 0.05) + 1))
+                         for p, q in zip(rest[:-1], rest[1:])])
+        seg = seg[np.linalg.norm(seg - a, axis=1) > 1.2]  # same escape zone the planner allows
+        return bool(grid.free(seg).all()) if len(seg) else True
 
     def drive(path):
-        """Drive a planned path. Truth audits the robot body every 0.25 m for collisions."""
+        """Drive a planned path. The real rover is off its estimated position by the lidar
+        localization error; the truth audits the TRUE body positions every 0.25 m. The lidar
+        looks ahead before every leg; if the way is blocked the rover stops (and replans).
+        Returns (length driven, position error at the end, reached the goal)."""
+        nonlocal err
         t0 = st["t"]
-        for a, b in zip(path[:-1], path[1:]):
+        done = 0.0
+        reached = True
+        for i, (a, b) in enumerate(zip(path[:-1], path[1:])):
             a, b = np.array(a), np.array(b)
             L = np.linalg.norm(b - a)
             yaw = float(np.degrees(np.arctan2(*(b - a)[::-1]))) if L > 1e-6 else st["yaw"]
+            if not lidar_check(a, yaw, [tuple(a)] + [tuple(q) for q in path[i + 1:]]):
+                log(f"M1: lidar sees the way blocked at ({a[0]:.1f}, {a[1]:.1f}); stopping to replan")
+                st["xy"] = a
+                reached = False
+                break
             turn = abs((yaw - st["yaw"] + 180) % 360 - 180)
+            err_end = rng.normal(0, loc_sigma, 2)
             for s in np.linspace(0, 1, max(2, int(L / 0.25) + 1)):
-                p = a + s * (b - a)
-                hit, clr, what = checker.check(p[0], p[1], yaw)
+                p = a + s * (b - a) + err + s * (err_end - err)
+                hit, clr, what, part = checker.check(p[0], p[1], yaw)
                 st["min_clear"] = min(st["min_clear"], clr)
                 if hit:
-                    collisions.append({"t": round(st["t"] + s * L / speed, 2), "robot": "M1",
-                                       "with": what, "at": [round(float(p[0]), 3), round(float(p[1]), 3)]})
+                    collisions.append({"t": round(st["t"] + turn / rover_hw["turn_rate_deg_s"] + s * L / speed, 2),
+                                       "robot": "M1", "part": part, "with": what, "at": _r(p)})
+            err = err_end
+            done += L
             st["t"] += L / speed + turn / rover_hw["turn_rate_deg_s"]
             st["yaw"] = yaw
             traj.append({"t": round(st["t"], 2), "x": float(b[0]), "y": float(b[1]), "yaw": yaw})
-        st["xy"] = np.array(path[-1], float)
+            st["xy"] = b
         dt = st["t"] - t0
-        bat_plat.drain(st["t"], dt, "active", "drive")
-        bat_scan.drain(st["t"], dt, "idle", "standby")
-        return plan.path_length(path)
+        if dt > 0:
+            bat_plat.drain(st["t"], dt, "active", "drive")
+            bat_scan.drain(st["t"], dt, "idle", "standby")
+        return done, err.copy(), reached
+
+    def go_dock():
+        for _ in range(10):  # replan around anything the lidar finds on the way
+            path = grid.astar(st["xy"], dock[:2])
+            if path is None:
+                return False
+            if drive(plan.simplify(path, grid))[2]:
+                return True
+        return False
 
     def go_charge():
-        path = grid.astar(st["xy"], dock[:2])
-        if path is None:
-            raise RuntimeError("rover cannot reach its dock to charge")
-        drive(plan.simplify(path, grid))
+        if not go_dock():
+            log("M1: no path back to the dock; rover mission ends here")
+            return False
         dt = max(bat_plat.time_to_full(), bat_scan.time_to_full())
         charges.append({"t_start": round(st["t"], 1), "duration_s": round(dt, 1),
                         "soc_before": {"husky": round(bat_plat.soc, 3), "faro": round(bat_scan.soc, 3)}})
@@ -192,10 +283,15 @@ def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard
         st["t"] += dt
         bat_plat.charge_full(st["t"])
         bat_scan.charge_full(st["t"])
+        publish()
+        return True
 
+    err = np.zeros(2)  # true minus estimated rover position (truth only)
     stations_done = 0
+    replans = 0
     rover_dev = None
     scan_est_s = 60.0  # running estimate of one station scan, for the battery check
+
     def work_time():  # the budget counts driving and scanning, not time spent charging
         return st["t"] - t_detect - sum(c["duration_s"] for c in charges)
 
@@ -210,7 +306,7 @@ def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard
             log("rover: no station adds underside coverage")
             break
         dist = np.linalg.norm(cands - rover_xy, axis=1)
-        score = gains / (30.0 + dist / rover_hw["cruise_speed_m_s"])  # new underside cells per second
+        score = gains / (30.0 + dist / speed)  # new underside cells per second
         best = None
         for k in np.argsort(-score)[:8]:
             path = grid.astar(rover_xy, cands[k])
@@ -218,7 +314,7 @@ def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard
                 best = (k, plan.simplify(path, grid))
                 break
         if best is None:
-            log(f"rover: no path from {rover_xy.round(1)} to the best stations ({len(cands)} candidates, start cell blocked={not grid.free(rover_xy[None])[0]})")
+            log(f"rover: no path from {rover_xy.round(1)} to the best stations ({len(cands)} candidates)")
             break
         k, path = best
         goal = cands[k]
@@ -228,15 +324,20 @@ def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard
         low_plat = bat_plat.soc - bat_plat.need(t_go + t_back) - bat_plat.need(scan_est_s, "idle") < reserve
         low_scan = bat_scan.soc - bat_scan.need(t_go + t_back + scan_est_s) < reserve
         if low_plat or low_scan:
-            go_charge()
+            if not go_charge():
+                break
             continue
-        drive_m = drive(path)
+        drive_m, odo, reached = drive(path)
+        if not reached:
+            replans += 1
+            if replans > 30:
+                log("rover: too many blocked paths; ending the rover mission")
+                break
+            continue
         rover_xy, rover_yaw = st["xy"], st["yaw"]
-        # true sensor pose: odometry error on position, small floor tilt
-        odo = rng.normal(0, rover_hw["odometry_drift_pct"] / 100 * max(drive_m, 1.0) / np.sqrt(2), 2)
-        true_xy = rover_xy + odo
+        # true sensor pose: the estimated position plus the localization error, with a small floor tilt
         tilt = small_rotation(*rng.normal(0, np.radians(0.3), 2), 0.0)
-        true_pose = Pose(tilt @ rot_z(rover_yaw), np.array([*true_xy, rover_hw["scanner_mast_height_m"]]))
+        true_pose = Pose(tilt @ rot_z(rover_yaw), np.array([*(rover_xy + odo), rover_hw["scanner_mast_height_m"]]))
         rover_dev = TruthScanner(scene, true_pose, spec, rng) if rover_dev is None else rover_dev
         rover_dev.pose = true_pose
         ids, meas = rover_dev.observe_targets()
@@ -256,6 +357,9 @@ def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard
             if fit > 0.2:
                 est = Pose(T[:3, :3] @ est.R, T[:3, :3] @ est.t + T[:3, 3])
                 how = "odometry+icp"
+        if how == "targets":  # survey-grade fix: the estimate is now within ~1 mm of the truth
+            err = true_pose.t[:2] - est.t[:2]
+            st["xy"] = est.t[:2].copy()
         dt = nr / rate + spec["scan_overhead_s"]
         sid = f"M1.{stations_done + 1:02d}"
         world_new = detect.voxel_down(est.to_world(pts), 0.05) if len(pts) else np.zeros((0, 3))
@@ -265,10 +369,10 @@ def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard
             more = world_new[(world_new[:, 2] > 0.3)]
             obj = np.concatenate([obj, detect.voxel_down(more, 0.1)]) if len(more) else obj
         keep_scan("M1", sid, est, pts, obj, st["t"], st["t"] + dt)
-        under.mark(rover_xy, view_r)
+        under.mark(st["xy"], view_r)
         pos_err = 1000 * np.linalg.norm(est.t - true_pose.t)
         events.append({"t": round(st["t"], 1), "actor": "M1", "event": "station_scan", "station": sid,
-                       "xy": rover_xy.round(3).tolist(), "yaw": round(rover_yaw, 1), "drive_m": round(drive_m, 2),
+                       "xy": _r(st["xy"]), "yaw": round(rover_yaw, 1), "drive_m": round(drive_m, 2),
                        "localization": how, "targets": n, "rays": int(nr), "points": int(len(pts)),
                        "duration_s": round(dt, 1), "est_pose": est.as_dict(),
                        "window_deg": [round(np.degrees(v), 2) for v in (win["az0"], win["az1"], win["el0"], win["el1"])],
@@ -277,13 +381,13 @@ def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard
         bat_plat.drain(st["t"], dt, "idle", sid)
         bat_scan.drain(st["t"], dt, "active", sid)
         scan_est_s = max(scan_est_s, dt)
-        log(f"{sid}: drove {drive_m:.1f} m, pose by {how} ({n} targets, err {pos_err:.1f} mm audit), "
-            f"{nr:,} rays -> {len(pts):,} pts; battery Husky {bat_plat.soc:.0%} FARO {bat_scan.soc:.0%}")
+        log(f"{sid}: drove {drive_m:.1f} m, pose by {how} ({n} targets; audit: error {pos_err:.1f} mm, "
+            f"lidar localization error was {1000 * np.linalg.norm(odo):.0f} mm), {nr:,} rays -> {len(pts):,} pts; "
+            f"battery Husky {bat_plat.soc:.0%} FARO {bat_scan.soc:.0%}")
         stations_done += 1
+        publish()
     # return to dock
-    path = grid.astar(st["xy"], dock[:2])
-    if path:
-        drive(plan.simplify(path, grid))
+    go_dock()
     t_rover = st["t"]
     min_clear = st["min_clear"]
 
@@ -292,34 +396,16 @@ def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard
     all_pts = np.concatenate([s[3] for s in scans])
     all_tags = np.concatenate([np.full(len(s[3]), s[0], np.uint8) for s in scans])
     pts, tags = merge.voxel_merge(all_pts, all_tags, voxel)
+    del all_pts, all_tags
     ply = out / "scan.ply"
     merge.write_ply(ply, pts, tags)
     total_time = max(t_fixed_end, t_rover)
-    log(f"wrote {ply} with {len(pts):,} points; simulated scan time {total_time / 60:.1f} min")
-
-    run_log = {"object": str(object_stl), "seed": seed, "sensor_tags": sensor_tags,
-               "time_to_full_scan_s": round(total_time, 1), "fixed_done_s": round(t_fixed_end, 1),
-               "rover_done_s": round(t_rover, 1), "rover_stations": stations_done,
-               "rover_trajectory": traj, "collisions": collisions,
-               "rover_min_clearance_m": round(min_clear, 3) if min_clear < 1e9 else None,
-               "power": {"fixed_scanners": "mains (FARO AC power supply on catwalk/roof outlets)",
-                         "M1_husky_soc": bat_plat.as_list(), "M1_faro_soc": bat_scan.as_list(),
-                         "charges": charges},
-               "events": events, "output_points": int(len(pts))}
-    # playback data for the 3-D viewer: scanner poses, targets and a sample of every scan
-    run_log["fixed_scanners"] = [{"id": f["spec"]["id"], "level": f["spec"]["level"], "inverted": f["spec"]["inverted"],
-                                  "pose": f["est"].as_dict()} for f in fixed]
-    run_log["targets"] = surveyed.round(4).tolist()
-    run_log["dock"] = dock.tolist()
-    idx, start = [], 0
-    with open(out / "preview.bin", "wb") as fp:
-        for scan_id, sensor_id, t0, t1, p in previews:
-            fp.write(np.ascontiguousarray(p, np.float32).tobytes())
-            idx.append({"scan": scan_id, "sensor": sensor_id, "t0": round(t0, 1), "t1": round(t1, 1),
-                        "start": start, "count": int(len(p))})
-            start += len(p)
-    run_log["previews"] = idx
-    (out / "run_log.json").write_text(json.dumps(run_log, indent=1))
+    log(f"wrote {ply.name} with {len(pts):,} points; simulated time to full scan {total_time / 60:.1f} min; "
+        f"collisions {len(collisions)}")
+    publish(complete=True, extra={
+        "time_to_full_scan_s": round(total_time, 1), "fixed_done_s": round(t_fixed_end, 1),
+        "rover_done_s": round(t_rover, 1), "rover_stations": stations_done, "output_points": int(len(pts)),
+        "rover_min_clearance_m": round(min_clear, 3) if min_clear < 1e9 else None})
 
     # ===== Truth-side evaluation (never used by the pipeline)
     log("scoring against ground truth (audit only) ...")

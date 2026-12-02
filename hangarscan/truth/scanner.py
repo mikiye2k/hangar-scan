@@ -10,6 +10,20 @@ import numpy as np
 ARCSEC = np.pi / (180 * 3600)
 
 
+def lidar2d_scan(scene, x, y, yaw_deg, spec, rng):
+    """Truth-side 2-D lidar (SICK TiM571 class) on the rover: one horizontal sweep at the mount
+    height from the TRUE rover pose. Returns hit points in the sensor frame (x forward)."""
+    h = spec["mount_height_m"]
+    half = np.radians(spec["fov_horizontal_deg"] / 2)
+    a = np.arange(-half, half, np.radians(spec["angular_resolution_deg"]))
+    yaw = np.radians(yaw_deg)
+    d_w = np.stack([np.cos(a + yaw), np.sin(a + yaw), np.zeros_like(a)], 1)
+    t, _, _ = scene.cast(np.broadcast_to([x, y, h], d_w.shape), d_w)
+    ok = np.isfinite(t) & (t >= spec["range_min_m"]) & (t <= spec["range_max_m"])
+    r = t[ok] + rng.normal(0, spec["ranging_noise_mm"] / 1000.0, ok.sum())
+    return np.stack([r * np.cos(a[ok]), r * np.sin(a[ok]), np.full(ok.sum(), h)], 1)
+
+
 class TruthScanner:
     def __init__(self, scene, pose, spec, rng):
         self.scene, self.pose, self.spec, self.rng = scene, pose, spec, rng

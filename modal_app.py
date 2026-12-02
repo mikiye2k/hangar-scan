@@ -60,7 +60,7 @@ def cleanup_runs():
     runs.commit()
 
 
-@app.function(volumes={RUNS_DIR: runs}, max_containers=1, scaledown_window=15 * 60, timeout=600)
+@app.function(volumes={RUNS_DIR: runs}, max_containers=1, scaledown_window=15 * 60, timeout=3600)
 @modal.concurrent(max_inputs=50)
 @modal.asgi_app()
 def web():

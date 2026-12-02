@@ -1,12 +1,12 @@
 {
-  "_note": "Specs of the real products in the system. Values marked verify=true must be checked against the datasheet before submission. Noise values are deliberately conservative (rule 2: realistic, not best-case).",
+  "_note": "Sensor configuration file (submission item): field of view, range, resolution and noise of each sensor, with datasheet links. Values marked in 'estimates' are not published by the maker and are our engineering estimates. Noise values are deliberately set at the dark-target (worse) end of the datasheet (rule 2).",
   "sensors": {
     "faro_focus_premium_150": {
       "make": "FARO",
       "model": "Focus Premium 150",
       "type": "terrestrial laser scanner (phase-shift, 1553 nm)",
-      "datasheet": "https://www.faro.com/en/Products/Hardware/Focus-Premium-Laser-Scanners",
-      "range_min_m": 0.6,
+      "datasheet": "https://media.faro.com/-/media/Project/FARO/FARO/FARO/Resources/1_BROCHURE/2022/FARO-Sphere/PSA_Focus-Premium/4036_Brochure_FocusPremium_PSA_ENG_A4.pdf",
+      "range_min_m": 0.5,
       "range_max_m": 150.0,
       "fov_horizontal_deg": 360.0,
       "fov_vertical_deg": 300.0,
@@ -23,17 +23,27 @@
       "target_center_noise_mm": 0.5,
       "target_center_noise_mm_per_m": 0.03,
       "target_max_range_m": 60.0,
-      "battery_life_h": 4.5,
+      "battery_life_h": 4.0,
       "battery_charge_h": 2.5,
-      "_power_note": "Fixed units run on the FARO AC power supply from catwalk outlets (no battery drain). The rover unit runs on its own battery.",
       "mass_kg": 4.4,
-      "verify": true
+      "datasheet_alt": "https://www.atecorp.com/products/faro/focus-premium",
+      "resolution": "angular step chosen per scan; finest 0.009 deg (FARO 1/1 resolution); detection scans at 0.2 deg",
+      "measurement_rate_note": "datasheet maximum 2,000,000 pts/s; we use 976,000 pts/s, a typical working setting",
+      "ranging_noise_note": "datasheet: 0.1 mm @10 m and 0.2 mm @25 m on white, 0.3 mm @10 m on dark grey; we use the dark-grey value plus 0.03 mm/m",
+      "estimates": [
+        "battery_charge_h",
+        "scan_overhead_s",
+        "target_center_noise_mm",
+        "target_center_noise_mm_per_m",
+        "max_incidence_deg"
+      ],
+      "power_note": "Fixed units run on the FARO AC power supply from catwalk/roof outlets (no battery drain). The rover unit runs on its battery."
     },
     "sick_tim571": {
       "make": "SICK",
       "model": "TiM571-2050101",
       "type": "2-D safety/navigation lidar on the rover",
-      "datasheet": "https://www.sick.com/us/en/catalog/products/lidar-and-radar-sensors/lidar-sensors/tim/tim571-2050101/p/p412444",
+      "datasheet": "https://www.generationrobots.com/en/403310-sick-tim571-2050101-laser-range-finder.html",
       "range_min_m": 0.05,
       "range_max_m": 25.0,
       "fov_horizontal_deg": 270.0,
@@ -44,7 +54,13 @@
       "localization_sigma_m": 0.03,
       "localization_heading_sigma_deg": 0.5,
       "_note": "Localization: scan matching against the published hangar map (AMCL-type), typical error a few cm.",
-      "verify": true
+      "datasheet_maker": "https://www.sick.com/us/en/catalog/products/lidar-and-radar-sensors/lidar-sensors/tim/tim571-2050101/p/p412444",
+      "systematic_error_mm": 60.0,
+      "estimates": [
+        "localization_sigma_m",
+        "localization_heading_sigma_deg",
+        "mount_height_m"
+      ]
     }
   },
   "platforms": {
@@ -52,7 +68,7 @@
       "make": "Clearpath Robotics",
       "model": "Husky A200",
       "type": "skid-steer UGV",
-      "datasheet": "https://clearpathrobotics.com/husky-unmanned-ground-vehicle-robot/",
+      "datasheet": "https://docs.clearpathrobotics.com/docs_robots/outdoor_robots/husky/a200/user_manual_husky",
       "length_m": 0.99,
       "width_m": 0.67,
       "height_m": 0.39,
@@ -64,7 +80,16 @@
       "battery_life_idle_h": 8.0,
       "battery_charge_h": 2.0,
       "battery_reserve_frac": 0.2,
-      "verify": true
+      "datasheet_alt": "https://www.facilities.robotics.umd.edu/ral/equipment/robotics/clearpath-husky.html",
+      "max_payload_kg": 75,
+      "battery": "24 V sealed lead-acid (stock)",
+      "estimates": [
+        "cruise_speed_m_s",
+        "turn_rate_deg_s",
+        "battery_life_idle_h",
+        "battery_charge_h",
+        "scanner_mast_height_m"
+      ]
     }
   }
 }

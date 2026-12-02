@@ -21,7 +21,7 @@
   button,select { background:#232a33; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:5px 10px; cursor:pointer; font:inherit; }
   button:hover { border-color:var(--accent); }
   #time { font-variant-numeric:tabular-nums; min-width:150px; }
-  #legend { left:12px; top:200px; width:300px; font-size:12px; }
+  #legend { left:12px; top:232px; width:300px; font-size:12px; }
   .sw { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:6px; vertical-align:-1px; }
   .gauge { height:8px; background:#2a313b; border-radius:4px; overflow:hidden; margin:3px 0 6px; }
   .gauge > i { display:block; height:100%; background:#4cc26b; }
@@ -65,6 +65,7 @@
     <label><input type="checkbox" id="tTargets" checked> Targets</label>
     <label><input type="checkbox" id="tPts" checked> Point cloud</label>
     <label><input type="checkbox" id="tPath" checked> Rover path</label>
+    <label><input type="checkbox" id="tLabels" checked> Labels</label>
   </div>
 </div>
 
@@ -180,10 +181,23 @@ for (const p of log.targets) {
 }
 
 // fixed scanners + their mounts
+function label(text, color) {
+  const c = document.createElement("canvas"); c.width = 128; c.height = 48; const x = c.getContext("2d");
+  x.fillStyle = "rgba(15,18,22,0.85)"; x.fillRect(0, 0, 128, 48);
+  x.strokeStyle = "#" + color.toString(16).padStart(6, "0"); x.lineWidth = 4; x.strokeRect(2, 2, 124, 44);
+  x.fillStyle = "#fff"; x.font = "bold 28px system-ui"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(text, 64, 25);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false }));
+  s.scale.set(2.4, 0.9, 1); return s;
+}
+const labels = new THREE.Group(); scene.add(labels);
 const fixed = {};
 for (const f of log.fixed_scanners) {
-  const g = makeFaro(1.6);                      // drawn 1.6x so it reads at hangar scale
+  const g = makeFaro(3.0);                      // real model, drawn 3x so it reads at hangar scale
   g.matrixAutoUpdate = false; g.matrix.copy(m4(f.pose)); scene.add(g);
+  const col = SENSOR_COLOR(f.id);
+  const halo = new THREE.Mesh(new THREE.SphereGeometry(0.75, 24, 12), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.25, depthWrite: false }));
+  halo.position.set(...f.pose.t); scene.add(halo);
+  const lb = label(f.id, col); lb.position.set(f.pose.t[0], f.pose.t[1], f.pose.t[2] + (f.inverted ? -1.6 : 1.6)); labels.add(lb);
   const p = f.pose.t; let mount;
   if (f.inverted) mount = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 31 - p[2] - 0.2, 12), faroMat.dark);
   else mount = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 1.2), faroMat.dark);
@@ -246,6 +260,7 @@ for (const [x, y] of [[0.256, 0.2775], [0.256, -0.2775], [-0.256, 0.2775], [-0.2
 const mastH = 0.90 - 0.105 * 1.0 - (0.13228 + plateZ);
 const mast = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.045, mastH), grey); mast.position.z = 0.13228 + plateZ + mastH / 2; rover.add(mast);
 const roverFaro = makeFaro(1.0); roverFaro.position.z = 0.90; rover.add(roverFaro);
+const roverLabel = label("M1", 0xff4d6d); roverLabel.position.z = 2.2; rover.add(roverLabel);
 const traj = log.rover_trajectory;
 const pathGeo = new THREE.BufferGeometry().setFromPoints(traj.map(p => new THREE.Vector3(p.x, p.y, 0.03)));
 const path = new THREE.Line(pathGeo, new THREE.LineBasicMaterial({ color: 0xff4d6d })); scene.add(path);
@@ -298,7 +313,7 @@ slider.oninput = () => { t = slider.value / 1000 * T; shownEv = -1; };
 const vis = (id, objs) => { const el = document.getElementById(id); const f = () => objs().forEach(o => o.visible = el.checked); el.onchange = f; return el; };
 const tHangar = vis("tHangar", () => [hangar, edges]);
 document.getElementById("tRoof").onchange = e => { const cp = e.target.checked ? [roofClip] : []; hangarMat.clippingPlanes = cp; edges.material.clippingPlanes = cp; hangarMat.needsUpdate = edges.material.needsUpdate = true; };
-vis("tTargets", () => [targets]); vis("tPath", () => [path, ...stationMarks]);
+vis("tTargets", () => [targets]); vis("tPath", () => [path, ...stationMarks]); vis("tLabels", () => [labels, roverLabel]);
 const tFov = document.getElementById("tFov"), tPts = document.getElementById("tPts");
 let follow = false;
 document.getElementById("camOver").onclick = () => { follow = false; camera.position.set(-70, -85, 60); controls.target.set(0, 0, 6); };

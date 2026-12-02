@@ -1,0 +1,55 @@
+{
+  "_note": "Published hangar facts and the installed system layout. Both sides may read this file: it holds no object geometry. Units: metres, degrees. World frame: hangar frame, z up, floor at z = 0.",
+  "hangar": {
+    "interior_x": [-40.0, 40.0],
+    "interior_y": [-36.0, 36.0],
+    "floor_z": 0.0,
+    "eave_z": 24.0,
+    "ridge_z": 31.0,
+    "catwalk_deck_z": [6.0, 12.0],
+    "catwalk_width": 1.5
+  },
+  "install_error": {
+    "_note": "Truth side only: how far each real mount differs from its drawing. The pipeline never sees these; it estimates poses from survey targets.",
+    "position_sigma_m": 0.05,
+    "angle_sigma_deg": 1.0,
+    "target_survey_sigma_mm": 0.7
+  },
+  "fixed_scanners": [
+    {"id": "R1", "level": "roof hanger", "position": [-26.0, 0.0, 27.5], "yaw_deg": 0, "inverted": true},
+    {"id": "R2", "level": "roof hanger", "position": [0.0, 0.0, 27.5], "yaw_deg": 0, "inverted": true},
+    {"id": "R3", "level": "roof hanger", "position": [26.0, 0.0, 27.5], "yaw_deg": 0, "inverted": true},
+    {"id": "N1", "level": "catwalk 12 m north", "position": [-26.0, 33.9, 13.4], "yaw_deg": -90, "inverted": false},
+    {"id": "N2", "level": "catwalk 12 m north", "position": [0.0, 33.9, 13.4], "yaw_deg": -90, "inverted": false},
+    {"id": "N3", "level": "catwalk 12 m north", "position": [26.0, 33.9, 13.4], "yaw_deg": -90, "inverted": false},
+    {"id": "S1", "level": "catwalk 12 m south", "position": [-26.0, -33.9, 13.4], "yaw_deg": 90, "inverted": false},
+    {"id": "S2", "level": "catwalk 12 m south", "position": [0.0, -33.9, 13.4], "yaw_deg": 90, "inverted": false},
+    {"id": "S3", "level": "catwalk 12 m south", "position": [26.0, -33.9, 13.4], "yaw_deg": 90, "inverted": false},
+    {"id": "E1", "level": "catwalk 6 m east", "position": [37.9, -14.0, 7.4], "yaw_deg": 180, "inverted": false},
+    {"id": "E2", "level": "catwalk 6 m east", "position": [37.9, 14.0, 7.4], "yaw_deg": 180, "inverted": false},
+    {"id": "W1", "level": "catwalk 6 m west", "position": [-37.9, -14.0, 7.4], "yaw_deg": 0, "inverted": false},
+    {"id": "W2", "level": "catwalk 6 m west", "position": [-37.9, 14.0, 7.4], "yaw_deg": 0, "inverted": false}
+  ],
+  "rover": {
+    "id": "M1",
+    "platform": "clearpath_husky_a300",
+    "sensor": "faro_focus_premium_150",
+    "dock": [-35.0, -31.0, 0.0],
+    "dock_yaw_deg": 0
+  },
+  "targets": {
+    "_note": "Printed checkerboard survey targets on the inner walls. Surveyed once with a total station; the pipeline knows these surveyed coordinates.",
+    "wall_heights_m": [2.0, 9.0, 15.0, 18.5],
+    "spacing_m": 8.0,
+    "standoff_m": 0.01
+  },
+  "scan": {
+    "detect_step_deg": 0.2,
+    "target_spacing_mm": 5.0,
+    "max_rays_per_scan": 30000000,
+    "rover_max_stations": 16,
+    "rover_station_grid_m": 2.0,
+    "rover_clearance_m": 1.0,
+    "rover_time_budget_s": 3600
+  }
+}

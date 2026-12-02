@@ -1,0 +1,54 @@
+{
+  "_note": "Specs of the real products in the system. Values marked verify=true must be checked against the datasheet before submission. Noise values are deliberately conservative (rule 2: realistic, not best-case).",
+  "sensors": {
+    "faro_focus_premium_150": {
+      "make": "FARO",
+      "model": "Focus Premium 150",
+      "type": "terrestrial laser scanner (phase-shift, 1553 nm)",
+      "datasheet": "https://www.faro.com/en/Products/Hardware/Focus-Premium-Laser-Scanners",
+      "range_min_m": 0.6,
+      "range_max_m": 150.0,
+      "fov_horizontal_deg": 360.0,
+      "fov_vertical_deg": 300.0,
+      "elevation_min_deg": -60.0,
+      "elevation_max_deg": 90.0,
+      "finest_step_deg": 0.009,
+      "measurement_rate_pts_per_s": 976000,
+      "scan_overhead_s": 20.0,
+      "ranging_error_systematic_mm": 1.0,
+      "ranging_noise_mm_at_10m": 0.3,
+      "ranging_noise_mm_per_m": 0.03,
+      "angular_accuracy_arcsec": 19.0,
+      "max_incidence_deg": 80.0,
+      "target_center_noise_mm": 0.5,
+      "target_center_noise_mm_per_m": 0.03,
+      "target_max_range_m": 60.0,
+      "battery_life_h": 4.5,
+      "battery_charge_h": 2.5,
+      "_power_note": "Fixed units run on the FARO AC power supply from catwalk outlets (no battery drain). The rover unit runs on its own battery.",
+      "mass_kg": 4.4,
+      "verify": true
+    }
+  },
+  "platforms": {
+    "clearpath_husky_a300": {
+      "make": "Clearpath Robotics",
+      "model": "Husky A300",
+      "type": "skid-steer UGV",
+      "datasheet": "https://clearpathrobotics.com/husky-a300-unmanned-ground-vehicle-robot/",
+      "length_m": 0.99,
+      "width_m": 0.70,
+      "height_m": 0.40,
+      "scanner_mast_height_m": 0.90,
+      "max_speed_m_s": 1.0,
+      "cruise_speed_m_s": 0.7,
+      "turn_rate_deg_s": 45.0,
+      "battery_life_h": 3.0,
+      "battery_life_idle_h": 8.0,
+      "battery_charge_h": 2.0,
+      "battery_reserve_frac": 0.20,
+      "odometry_drift_pct": 2.0,
+      "verify": true
+    }
+  }
+}

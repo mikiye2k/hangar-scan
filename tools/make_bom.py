@@ -130,7 +130,7 @@ def assumptions():
     s.append(Paragraph(
         "Where there are two or more prices for a line, they set the low and high values. Lines with the label "
         "<i>estimate</i> or <i>quote required</i> have no public price; their notes give the basis. The BOM gives the price "
-        "of fabricated parts as materials plus outside fabrication, with no in-house labour. The FARO scanners are 87% of "
+        "of fabricated parts as materials plus outside fabrication, with no in-house labour. The FARO scanners are 88% of "
         "the value. Their price comes from reseller listings, and FARO sells on quote, so a quote from an authorized "
         "reseller is the first thing to get. Secondhand Focus units would lower the total.", body))
     s.append(Paragraph("Technical assumptions", h2))

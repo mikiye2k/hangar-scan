@@ -1,3 +1,13 @@
+---
+title: Hangar Scan Simulation
+emoji: 🛰
+colorFrom: yellow
+colorTo: gray
+sdk: docker
+app_port: 7860
+pinned: false
+---
+
 # Hangar Scan Challenge: survey-grade autonomous scanning
 
 An autonomous system that finds an unknown object anywhere in the GMR hangar and
@@ -73,3 +83,27 @@ Quality levels: `quick` (15 mm spacing), `standard` (8 mm), `high` (5 mm).
 
 * `config/hardware.json`: sensor and platform specs with datasheet links (sensor configuration file).
 * `config/site.json`: published hangar facts, mount layout, targets, scan settings.
+
+## Web link (judges)
+
+`app.py` serves the simulation link: upload an object STL, choose live or
+background mode, then download the stitched PLY and the run report, and watch
+the run in the 3-D playback (fast-forward up to 300x). Runs are kept 6 days.
+
+Run it locally:
+
+```
+pip install -r requirements.txt -r requirements-web.txt
+uvicorn app:app --port 7860
+```
+
+Then open http://localhost:7860. The `Dockerfile` deploys the same app as a
+Hugging Face Space (Docker SDK, port 7860).
+
+## 3-D playback (rule 16)
+
+`viewer/index.html` replays any run: Clearpath's official Husky A200 meshes
+(BSD-3, from github.com/husky/husky), the FARO Focus Premium modeled to its
+published dimensions with its two moving joints (head azimuth, mirror spin),
+mounts, survey targets, scanner fields of view while scanning, rover path,
+battery state, collisions and the run log.

@@ -306,7 +306,8 @@ function describe(e) {
   if (e.event === "station_scan") return `${e.station} scan at (${e.xy[0].toFixed(1)}, ${e.xy[1].toFixed(1)}), pose by ${e.localization}`;
   return e.event;
 }
-let t = 0, playing = false, last = performance.now(), shownEv = -1;
+let t = 0, playing = params.get("autoplay") === "1", last = performance.now(), shownEv = -1;
+if (playing) document.getElementById("play").textContent = "❚❚ Pause";
 const slider = document.getElementById("slider"), speedSel = document.getElementById("speed");
 document.getElementById("play").onclick = e => { playing = !playing; e.target.textContent = playing ? "❚❚ Pause" : "▶ Play"; if (t >= T) t = 0; };
 slider.oninput = () => { t = slider.value / 1000 * T; shownEv = -1; };

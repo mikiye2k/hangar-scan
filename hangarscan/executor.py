@@ -22,8 +22,14 @@ from .truth.scanner import TruthScanner
 from .truth.scene import TruthScene
 
 
+LOG_HOOK = None  # optional callable(str), used by the web app to stream progress
+
+
 def log(msg):
-    print(f"[{time.strftime('%H:%M:%S')}] {msg}", flush=True)
+    line = f"[{time.strftime('%H:%M:%S')}] {msg}"
+    print(line, flush=True)
+    if LOG_HOOK:
+        LOG_HOOK(line)
 
 
 QUALITY = {

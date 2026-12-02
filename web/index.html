@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hangar Scan Simulation</title>
+<style>
+  :root { --bg:#0f1216; --panel:#171b21; --line:#2a313b; --text:#e6e9ee; --muted:#9aa4b2; --accent:#f5b31a; --ok:#4cc26b; --bad:#ff5b5b; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.5 system-ui,Segoe UI,Roboto,sans-serif; }
+  main { max-width:1100px; margin:0 auto; padding:24px 16px; }
+  h1 { font-size:22px; margin:0 0 4px; } .sub { color:var(--muted); margin:0 0 18px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px; margin-bottom:16px; }
+  label { display:block; margin:10px 0 4px; color:var(--muted); }
+  input,select,button { font:inherit; color:var(--text); background:#232a33; border:1px solid var(--line); border-radius:6px; padding:7px 10px; }
+  button.primary { background:var(--accent); color:#111; border-color:var(--accent); font-weight:600; cursor:pointer; }
+  .row { display:flex; gap:16px; flex-wrap:wrap; } .row > div { flex:1; min-width:200px; }
+  pre { background:#0b0e11; border:1px solid var(--line); border-radius:6px; padding:10px; height:260px; overflow:auto; font-size:12px; margin:0; }
+  .status { font-weight:600; } .done { color:var(--ok); } .failed { color:var(--bad); } .running,.queued { color:var(--accent); }
+  .links a { display:inline-block; margin:6px 10px 0 0; padding:7px 12px; border-radius:6px; background:#232a33; border:1px solid var(--line); color:var(--text); text-decoration:none; }
+  .links a.primary { background:var(--accent); color:#111; border-color:var(--accent); font-weight:600; }
+  iframe { width:100%; height:72vh; border:1px solid var(--line); border-radius:10px; background:#000; }
+  table { border-collapse:collapse; } td { padding:2px 14px 2px 0; } td:first-child { color:var(--muted); }
+  .hide { display:none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Hangar Scan Challenge: simulation link</h1>
+  <p class="sub">Survey-grade autonomous scanning: 13 fixed FARO Focus Premium scanners and a FARO on a Clearpath Husky A200, localized from coded survey targets. Upload an object STL; the system finds it in the hangar, scans it and returns one stitched point cloud (PLY, world frame).</p>
+
+  <div id="form" class="card">
+    <form id="f">
+      <div class="row">
+        <div><label>Object STL</label><input type="file" name="file" accept=".stl" required></div>
+        <div><label>Mode</label>
+          <select name="mode"><option value="live">Live: watch the run in 3-D with fast-forward</option><option value="background">Background: run in the background, download when done</option></select></div>
+      </div>
+      <div class="row">
+        <div><label>Point density</label>
+          <select name="quality"><option value="quick">Quick (15 mm spacing, ~2-5 min)</option><option value="standard" selected>Standard (8 mm spacing, ~5-15 min)</option><option value="high">High (5 mm spacing, slow)</option></select></div>
+        <div><label>Random seed (object pose and sensor noise)</label><input type="number" name="seed" value="0"></div>
+      </div>
+      <p><button class="primary" type="submit">Start run</button> <span id="msg" class="sub"></span></p>
+    </form>
+    <p class="sub">The object STL is used only by the simulator to build the scene, simulate sensor returns and check collisions. The autonomy pipeline never reads it (rules 7 and 12).</p>
+  </div>
+
+  <div id="job" class="card hide">
+    <div>Job <b id="jid"></b> · <span id="jname"></span> · status: <span id="jstatus" class="status"></span> <span id="queue" class="sub"></span></div>
+    <p class="sub">Bookmark this page: it stays available for 120 hours. You can close it and come back later.</p>
+    <div id="links" class="links"></div>
+    <div id="result" class="hide" style="margin-top:12px"><table id="rtable"></table></div>
+    <h3>Run log</h3>
+    <pre id="log"></pre>
+  </div>
+  <div id="live" class="hide"><iframe id="frame" title="3-D playback"></iframe></div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const m = location.pathname.match(/^\/job\/([0-9a-f]+)/);
+if (m) showJob(m[1]);
+
+$("f").onsubmit = async e => {
+  e.preventDefault();
+  $("msg").textContent = "Uploading…";
+  const r = await fetch("/api/jobs", { method: "POST", body: new FormData($("f")) });
+  if (!r.ok) { $("msg").textContent = "Error: " + (await r.json()).detail; return; }
+  const j = await r.json();
+  history.pushState({}, "", j.job_page);
+  showJob(j.id);
+};
+
+async function showJob(id) {
+  $("form").classList.add("hide"); $("job").classList.remove("hide");
+  let since = 0, opened = false;
+  for (;;) {
+    const r = await fetch(`/api/jobs/${id}?since=${since}`);
+    if (!r.ok) { $("jstatus").textContent = "unknown job"; return; }
+    const j = await r.json();
+    $("jid").textContent = j.id; $("jname").textContent = `${j.name} · ${j.quality} · seed ${j.seed}`;
+    $("jstatus").textContent = j.status; $("jstatus").className = "status " + j.status;
+    $("queue").textContent = j.status === "queued" ? `(${j.queue_ahead} run(s) ahead)` : "";
+    if (j.log.length) { $("log").textContent += j.log.join("\n") + "\n"; $("log").scrollTop = 1e9; since = j.log_len; }
+    if (j.status === "done") {
+      $("links").innerHTML = `<a class="primary" href="${j.files.ply}" download>Download point cloud (PLY)</a>
+        <a href="${j.files.report}" download>Download run report (JSON)</a>
+        <a href="${j.files.playback}" target="_blank">Open 3-D playback</a>`;
+      const a = j.audit || {};
+      $("rtable").innerHTML = [["Time to full scan (simulated)", (a.time_to_full_scan_s / 60).toFixed(1) + " min"],
+        ["Points in output", (a.output_points || 0).toLocaleString()], ["Collisions", a.collisions],
+        ["Simulator audit: coverage within 3 / 10 / 100 mm", `${a.coverage_3mm_pct} / ${a.coverage_10mm_pct} / ${a.coverage_100mm_pct} %`],
+        ["Simulator audit: RMS point error", a.rms_error_mm + " mm"]].map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("");
+      $("result").classList.remove("hide");
+      if (j.mode === "live" && !opened) { opened = true; $("frame").src = j.files.playback; $("live").classList.remove("hide"); }
+      return;
+    }
+    if (j.status === "failed") { $("links").textContent = "Run failed: " + j.error; return; }
+    await new Promise(res => setTimeout(res, 2000));
+  }
+}
+</script>
+</body>
+</html>

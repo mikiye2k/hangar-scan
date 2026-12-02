@@ -82,7 +82,8 @@ def run_job(jid, commit=None):
 
     executor.LOG_HOOK = hook
     try:
-        score = executor.run(out / "object.stl", HANGAR, out, seed=job["seed"], quality=job["quality"])
+        score = executor.run(out / "object.stl", HANGAR, out, seed=job["seed"], quality=job["quality"],
+                             random_pose=job.get("placement") == "random")
         report = json.loads((out / "run_log.json").read_text())
         report["simulator_audit"] = score
         (out / "report.json").write_text(json.dumps(report, indent=1))
@@ -137,7 +138,7 @@ app = FastAPI(title="Hangar Scan Challenge - simulation link")
 
 @app.post("/api/jobs")
 async def create_job(file: UploadFile = File(...), quality: str = Form("standard"), seed: int = Form(0),
-                     mode: str = Form("live")):
+                     mode: str = Form("live"), placement: str = Form("as_is")):
     if quality not in executor.QUALITY:
         raise HTTPException(400, f"quality must be one of {list(executor.QUALITY)}")
     if not file.filename.lower().endswith(".stl"):
@@ -154,7 +155,7 @@ async def create_job(file: UploadFile = File(...), quality: str = Form("standard
                 raise HTTPException(413, "STL larger than 300 MB")
             f.write(chunk)
     write_job({"id": jid, "name": file.filename, "quality": quality, "seed": seed, "mode": mode,
-               "status": "queued", "created": time.time()})
+               "placement": placement, "status": "queued", "created": time.time()})
     COMMIT()
     SUBMIT(jid)
     return {"id": jid, "job_page": f"/job/{jid}"}

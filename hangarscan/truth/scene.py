@@ -1,4 +1,4 @@
-"""Truth-side world: hangar + unknown object at a random pose."""
+"""Truth-side world: hangar + unknown object, placed as in its STL file (or at a random pose for testing)."""
 import numpy as np
 import open3d as o3d
 
@@ -6,12 +6,14 @@ from ..common import Pose, nominal_pose, rot_z, small_rotation, surveyed_targets
 
 
 class TruthScene:
-    def __init__(self, hangar_stl, object_stl, site, rng, tilt_deg=0.0, pose=None):
+    def __init__(self, hangar_stl, object_stl, site, rng, tilt_deg=0.0, pose=None, random_pose=False):
         self.site = site
         self.rng = rng
         self.hangar = o3d.io.read_triangle_mesh(str(hangar_stl))
         obj = o3d.io.read_triangle_mesh(str(object_stl))
-        self.object_pose = pose if pose is not None else self._random_pose(obj, tilt_deg)
+        if pose is None:  # default: the object stays exactly where the STL file puts it (as the judges place it)
+            pose = self._random_pose(obj, tilt_deg) if random_pose else (np.eye(3), np.zeros(3))
+        self.object_pose = pose
         obj.rotate(self.object_pose[0], center=(0, 0, 0))
         obj.translate(self.object_pose[1])
         obj.compute_triangle_normals()

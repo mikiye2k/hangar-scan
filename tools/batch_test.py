@@ -28,7 +28,8 @@ for o in objs:
     for seed in a.seeds:
         out = ROOT / "out" / "batch" / f"{o.stem}_s{seed}"
         try:
-            s = run(o, ROOT / "data" / "hangar.stl", out, seed=seed, tilt_deg=TILT.get(o.stem, 0.0), quality=a.quality)
+            s = run(o, ROOT / "data" / "hangar.stl", out, seed=seed, tilt_deg=TILT.get(o.stem, 0.0), quality=a.quality,
+                    random_pose=True)
             rows.append({"object": o.stem, "seed": seed, **{k: s.get(k) for k in (
                 "coverage_3mm_pct", "coverage_10mm_pct", "coverage_100mm_pct", "rms_error_mm",
                 "time_to_full_scan_s", "collisions", "output_points")}})

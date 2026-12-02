@@ -38,7 +38,11 @@
       <div class="row">
         <div><label>Point density</label>
           <select name="quality"><option value="quick">Quick (15 mm spacing, ~2-5 min)</option><option value="standard" selected>Standard (8 mm spacing, ~5-15 min)</option><option value="high">High (5 mm spacing, slow)</option></select></div>
-        <div><label>Random seed (object pose and sensor noise)</label><input type="number" name="seed" value="0"></div>
+        <div><label>Object placement</label>
+          <select name="placement"><option value="as_is" selected>As in the STL file (hangar frame, metres)</option><option value="random">Random position and heading (robustness test)</option></select></div>
+      </div>
+      <div class="row">
+        <div><label>Random seed (sensor noise; also the pose if placement is random)</label><input type="number" name="seed" value="0"></div>
       </div>
       <p><button class="primary" type="submit">Start run</button> <span id="msg" class="sub"></span></p>
     </form>

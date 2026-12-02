@@ -39,7 +39,8 @@ QUALITY = {
 }
 
 
-def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard", rover_battery_h=None):
+def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard", rover_battery_h=None,
+        random_pose=False):
     t_wall = time.time()
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -58,7 +59,7 @@ def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard
     voxel = sc.get("merge_voxel_mm", 2.0) / 1000.0
 
     # ---------------- truth world ----------------
-    scene = TruthScene(hangar_stl, object_stl, site, rng, tilt_deg=tilt_deg)
+    scene = TruthScene(hangar_stl, object_stl, site, rng, tilt_deg=tilt_deg, random_pose=random_pose)
     # ---------------- pipeline knowledge ----------------
     hmap = HangarMap(hangar_stl, site)
     surveyed, _ = surveyed_targets(site)

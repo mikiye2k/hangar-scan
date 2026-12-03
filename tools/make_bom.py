@@ -20,7 +20,7 @@ from bom_data import SECTIONS  # noqa: E402
 OUT = ROOT / "docs" / "BOM_and_writeup.pdf"
 LINK = "https://mikiye2k--hangar-scan-web.us-east.modal.run"
 HEAD = ("Hangar Scan Challenge, GrayMatter Robotics (GMR). Submission by Mikiyas Tekie (ID WYECPU). "
-        "Prices are estimates, not quotes.")
+        "All prices are budget figures from public listings.")
 
 ss = getSampleStyleSheet()
 body = ParagraphStyle("b", parent=ss["BodyText"], fontName="Helvetica", fontSize=8.4, leading=11, spaceAfter=5)
@@ -151,10 +151,10 @@ def assumptions():
         "are estimates. The FARO noise in the simulation is the dark-grey value of the datasheet plus 0.03 mm per metre, not "
         "the white-target value.", body))
     s.append(Paragraph("Excluded from the total", h2))
-    for line in ["Hangar, catwalks, overhead crane (facility, already installed, no purchase)",
+    for line in ["The hangar building, catwalks and overhead crane (part of the site)",
                  "Facility power outlets on the catwalks and the roof",
                  "Integration labour: software, commissioning and training",
-                 "Transport, import duties and sales tax"]:
+                 "Shipping, customs and sales tax"]:
         s.append(Paragraph(line, ParagraphStyle("li", parent=body, spaceAfter=1, leftIndent=6)))
     return s
 
@@ -190,7 +190,7 @@ def writeup():
         "radius that grows with the height of the surface, and the outline of the footprint, each outline cell with its outward "
         "direction. An outline cell counts as seen only from a station on its outward side. Cells that already face two or more "
         "fixed scanners at a view angle of 45 deg or less start as seen. The rover selects the station with the most unseen "
-        "cells per second of travel and scan time, drives there on an A* path with 1 m clearance from all sensed surfaces, scans "
+        "cells for the time it takes to drive there and scan, drives there on an A* path with 1 m clearance from all sensed surfaces, scans "
         "a window from -35 to +90 deg elevation, and adds what it sees to its map. Before each leg the lidar looks ahead; if the "
         "way is blocked, the rover stops and plans again. The plan has a budget of 20 stations or 1 h of rover work. Before each "
         "station the rover checks that it can drive there, scan and return to the dock with a 20 % battery reserve for the Husky "
@@ -210,11 +210,11 @@ def writeup():
         "occur in the 787 run.", body))
     s.append(Paragraph("Registration and merging", h2))
     s.append(Paragraph(
-        "The pipeline puts the points of each scan at the pose that its scanner estimates. Then it crops the scan to the "
+        "Each scan is placed in the hangar frame using its scanner's estimated pose. The pipeline then crops the scan to the "
         "hangar interior, removes each point within 2.5 cm of the published hangar structure or the floor, and keeps only the "
         "points within 0.4 m of the detected object. After the run it merges all scans on a 2 mm voxel grid; points in one voxel "
         "are averaged. All scans use the same surveyed targets, so the scans from the roof, the catwalks and the rover align "
-        "without a joint adjustment. The output is one binary PLY in the hangar frame with a sensor tag on each point.", body))
+        "without a joint adjustment. The result is a single binary PLY in hangar coordinates, and every point records which scanner captured it.", body))
     s.append(Paragraph("Commissioning on site", h2))
     s.append(Paragraph(
         "The system is brought up on site in four steps. (1) Site walk: confirm the mount points "
@@ -275,8 +275,8 @@ def build():
              Paragraph(
                  "Thirteen FARO Focus Premium laser scanners are fixed on roof hangers and catwalk brackets. A fourteenth Focus "
                  "Premium rides on a Clearpath Husky A200 with an Ouster OS0-32 lidar. Coded targets on the hangar walls give every "
-                 "scan its pose. Prices are in USD. They are estimates from public sources, not quotes. For each item of premium "
-                 "hardware, the Notes column gives the justification for the item. The system write-up is at the end. "
+                 "scan its pose. All prices are in US dollars and come from public listings; none is a vendor quote. The Notes "
+                 "column explains why each major part was chosen, and a description of the whole system follows the tables. "
                  f"Date: {date.today().isoformat()}.", body),
              summary(t), Spacer(1, 6), bom_table(), Spacer(1, 10)]
     story += assumptions() + writeup()

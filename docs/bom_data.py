@@ -1,4 +1,4 @@
-"""Bill of materials for the PDF (tools/make_bom.py). Prices in USD, estimates from public sources, not quotes.
+"""Bill of materials for the PDF (tools/make_bom.py). Prices in US dollars from public listings.
 
 Each line: (item, make, model, qty, unit, low, high, basis, source_label, url, notes).
 Basis: list, distributor, reseller list, secondhand, estimate, quote required.
@@ -57,7 +57,7 @@ SECTIONS = [
          'ebay.com',
          'https://www.ebay.com/itm/186866853684',
          '<b>Justification:</b> The rover carries a fourteenth Focus Premium under the object, where the fixed units cannot '
-         'see: the belly, the lower surfaces of the wings and stabilisers, and the low sides. The Husky is 0.39 m high and '
+         'see: the bottom of the fuselage, the undersides of the wings and tail, and the lowest parts of the sides. The Husky is 0.39 m high and '
          'has a rated payload of 75 kg, so the scanner, mast and lidar are well inside its limits, and the scanner head at '
          '0.90 m fits under the wings. Run time is 3 h nominal on the stock lead-acid battery. In the 787 run the rover made '
          '20 stations and used about 10 % of its battery. A new Husky costs more, and the A200 matches the official '
@@ -188,7 +188,7 @@ SECTIONS = [
          'distributor',
          'digikey.com',
          'https://www.digikey.com/en/products/detail/icomtech-inc/AWK-3131A-US/15198169',
-         'High on a wall, with a line of sight to the floor for the rover. DigiKey lists it at $1,411 (Newegg $1,410). Low: '
+         'Mounted high on a wall so the rover has a clear signal anywhere on the floor. DigiKey lists it at $1,411 (Newegg $1,410). Low: '
          'Industrial Networking, $1,209.31. High: the -40 to 75 deg C version (-T), $1,478.18.'),
         ('Rover Wi-Fi client',
          'Moxa',

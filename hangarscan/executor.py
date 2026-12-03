@@ -17,7 +17,7 @@ from .pipeline import detect, localize, merge, plan
 from .pipeline.battery import Battery
 from .pipeline.hangar_map import HangarMap
 from .truth.audit import CollisionChecker, score_cloud, static_object_clearance
-from .truth.scanner import TruthScanner, lidar2d_scan
+from .truth.scanner import TruthScanner, lidar3d_scan
 from .truth.scene import TruthScene
 
 LOG_HOOK = None  # optional callable(str), used by the web app to stream progress
@@ -190,7 +190,8 @@ def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard
     under = plan.UndersideTargets(obj, rover_hw["scanner_mast_height_m"], fixed_xy=[f["est"].t for f in fixed])
     view_r = 9.0
     body = [("chassis", (-0.5, -0.35, 0.05), (0.5, 0.35, rover_hw["height_m"])),
-            ("scanner mast", (-0.12, -0.12, rover_hw["height_m"]), (0.12, 0.12, rover_hw["scanner_mast_height_m"] + 0.15))]
+            ("scanner mast", (-0.12, -0.12, rover_hw["height_m"]), (0.12, 0.12, rover_hw["scanner_mast_height_m"] + 0.15)),
+            ("lidar", (0.25, -0.05, rover_hw["height_m"]), (0.35, 0.05, 0.56))]
     checker = CollisionChecker(scene, body)
     ref_cloud = detect.voxel_down(np.concatenate([s[3] for s in scans]), 0.01) if scans else None
 
@@ -198,8 +199,8 @@ def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard
     st = {"xy": dock[:2].copy(), "yaw": float(site["rover"]["dock_yaw_deg"]), "t": t_detect, "min_clear": 1e9}
     traj.append({"t": round(st["t"], 2), "x": float(st["xy"][0]), "y": float(st["xy"][1]), "yaw": st["yaw"]})
     speed = rover_hw["cruise_speed_m_s"]
-    lidar = hw["sensors"]["sick_tim571"]
-    loc_sigma = lidar["localization_sigma_m"]  # 2-D lidar scan matching against the hangar map
+    lidar = hw["sensors"]["ouster_os0_32"]
+    loc_sigma = lidar["localization_sigma_m"]  # 3-D lidar scan matching against the hangar map
     # rule 3: the Husky and the rover's FARO run on batteries; fixed FARO units run on mains power
     bat_plat = Battery("M1 Husky A200", rover_hw["battery_life_h"], rover_hw["battery_charge_h"],
                        rover_hw.get("battery_life_idle_h"))
@@ -208,11 +209,12 @@ def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard
     reserve = rover_hw.get("battery_reserve_frac", 0.2)
 
     def lidar_check(a, yaw, rest):
-        """2-D lidar sweep from where the rover is (truth casts from the true pose, the pipeline
-        places the returns at its estimated pose). New obstacles go into the floor map; returns
+        """3-D lidar frame from where the rover is (truth casts from the true pose, the pipeline
+        places the returns at its estimated pose). Anything at rover-body height, including
+        overhangs such as an engine nacelle or a wing edge, goes into the floor map; returns
         False if the rest of the planned path is now blocked."""
         true_xy = a + err
-        pts_s = lidar2d_scan(scene, true_xy[0], true_xy[1], yaw, lidar, rng)
+        pts_s = lidar3d_scan(scene, true_xy[0], true_xy[1], yaw, lidar, rng)
         if len(pts_s):
             w = pts_s @ rot_z(yaw).T + np.array([a[0], a[1], 0.0])
             w = w[hmap.not_hangar(w, 0.15)]

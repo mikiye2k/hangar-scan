@@ -28,7 +28,7 @@ cell = ParagraphStyle("c", parent=body, fontSize=7.2, leading=8.9, spaceAfter=0)
 grey = ParagraphStyle("g", parent=cell, textColor=colors.HexColor("#555555"))
 hdr = ParagraphStyle("h", parent=cell, fontName="Helvetica-Bold", fontSize=6.8)
 h1 = ParagraphStyle("h1", parent=ss["Heading1"], fontName="Helvetica-Bold", fontSize=15, leading=18, spaceAfter=4)
-h2 = ParagraphStyle("h2", parent=ss["Heading2"], fontName="Helvetica-Bold", fontSize=10.5, leading=13, spaceBefore=7, spaceAfter=3)
+h2 = ParagraphStyle("h2", parent=ss["Heading2"], fontName="Helvetica-Bold", fontSize=10.5, leading=13, spaceBefore=7, spaceAfter=3, keepWithNext=1)
 big = ParagraphStyle("big", parent=body, fontName="Helvetica-Bold", fontSize=13, leading=16)
 BAND = colors.HexColor("#f4ead2")
 NO_PUBLIC = {"estimate", "quote required"}
@@ -87,6 +87,7 @@ def bom_table():
     for name, items in SECTIONS:
         rows.append([P(f'<font color="#a5780f"><b>{name}</b></font>')] + [""] * 7)
         st.append(("SPAN", (0, len(rows) - 1), (-1, len(rows) - 1)))
+        st.append(("NOSPLIT", (0, len(rows) - 1), (-1, len(rows))))  # keep the group name with its first item
         s = slo = shi = 0
         for item, make, model, q, unit, lo, hi, basis, src, url, notes in items:
             s, slo, shi = s + q * unit, slo + q * lo, shi + q * hi
@@ -165,7 +166,7 @@ def writeup():
         "instrument, and puts every point in the hangar's own coordinate frame. The fixed part is thirteen FARO Focus Premium terrestrial laser scanners: three hang upside down from "
         "the roof at 27.5 m (R1 to R3), six stand on brackets at the 12 m catwalks along the long walls (N1 to N3, S1 to S3) "
         "and four at the 6 m catwalks on the short walls (E1, E2, W1, W2). The rover system is a Clearpath Husky A200 that "
-        "carries a fourteenth Focus Premium at 0.90 m and a SICK TiM571 2-D lidar. 160 coded checkerboard targets on the "
+        "carries a fourteenth Focus Premium at 0.90 m and an Ouster OS0-32 3-D lidar. 160 coded checkerboard targets on the "
         "walls, surveyed once with a total station, tie every scan to the hangar frame.", body))
     s.append(Paragraph(
         "The simulation is written in Python on Open3D. I split the code into two packages so the autonomy cannot cheat: a "
@@ -226,27 +227,28 @@ def writeup():
         "after any bump to a mount or any change to the walls.", body))
     s.append(Paragraph("Results", h2))
     s.append(Paragraph(
-        "On the Boeing 787-10 as placed in GMR's STL, at standard density, the run took 24.4 min of simulated time and made "
-        "100.2 million points. Within 3 mm, the coverage is 56.8 %; within 10 mm, 98.2 %; within 100 mm, 99.4 %. The RMS "
-        "error of the points against the true surface is 1.36 mm. There were no collisions. For comparison, GMR's sample run "
+        "On the Boeing 787-10 as placed in GMR's STL, at standard density, the run took 24.0 min of simulated time and made "
+        "100.2 million points. Within 3 mm, the coverage is 56.7 %; within 10 mm, 98.2 %; within 100 mm, 99.4 %. The RMS "
+        "error of the points against the true surface is 1.37 mm. There were no collisions. For comparison, GMR's sample run "
         "reports 0.13 % within 3 mm and 10.9 % within 100 mm in 5.20 h.", body))
     s.append(plain_table([["Test object (random position and heading, quick density)", "Within 3 mm", "Within 10 mm",
                            "Within 100 mm", "RMS", "Time"],
-                          ["Wing panel on stands", "56.0 %", "98.8 %", "99.8 %", "1.49 mm", "6.4 min"],
-                          ["Radome sphere", "49.1 %", "95.1 %", "96.8 %", "1.85 mm", "6.1 min"],
-                          ["Small part, 0.8 m, tilted", "19.5 %", "77.9 %", "94.0 %", "3.55 mm", "4.1 min"],
-                          ["Inlet ring, tilted", "43.5 %", "91.0 %", "94.3 %", "2.47 mm", "6.3 min"],
-                          ["Fuselage section on cradles", "52.4 %", "89.3 %", "91.9 %", "1.50 mm", "10.2 min"],
-                          ["Tail fin", "39.0 %", "85.9 %", "88.2 %", "1.88 mm", "5.2 min"],
-                          ["Rotor blade", "33.3 %", "59.3 %", "72.3 %", "2.18 mm", "10.2 min"],
-                          ["Ground vehicle", "36.8 %", "62.4 %", "70.7 %", "1.79 mm", "6.3 min"]],
+                          ["Wing panel on stands", "57.8 %", "98.9 %", "99.8 %", "1.51 mm", "7.5 min"],
+                          ["Radome sphere", "45.5 %", "94.7 %", "96.8 %", "1.94 mm", "5.7 min"],
+                          ["Small part, 0.8 m, tilted", "19.7 %", "77.9 %", "93.9 %", "3.52 mm", "4.1 min"],
+                          ["Inlet ring, tilted", "41.3 %", "91.2 %", "94.6 %", "2.62 mm", "6.0 min"],
+                          ["Fuselage section on cradles", "53.5 %", "89.6 %", "92.1 %", "1.39 mm", "12.4 min"],
+                          ["Tail fin", "38.3 %", "85.9 %", "88.2 %", "1.91 mm", "4.2 min"],
+                          ["Rotor blade", "32.3 %", "59.2 %", "72.2 %", "2.21 mm", "8.2 min"],
+                          ["Ground vehicle", "36.6 %", "62.4 %", "70.7 %", "1.80 mm", "6.4 min"]],
                          [80 * mm, 22 * mm, 22 * mm, 24 * mm, 18 * mm, 18 * mm]))
     s.append(Spacer(1, 5))
     s.append(Paragraph(
-        "All eight test objects had no collisions. Three edge cases were also run: a crate next to the rover dock (the rover "
+        "All eight test objects had no collisions. Four edge cases were also run: a crate next to the rover dock (the rover "
         "drives out with no collision), a tower placed into catwalk scanner N2 (N2 is left out, the run completes, and the "
-        "collision is recorded), and a low part in the corner by the stairs (no collisions; before the lidar was added, the "
-        "rover hit it 7 times).", body))
+        "collision is recorded), a low part in the corner by the stairs (no collisions; before the lidar was added, the "
+        "rover hit it 7 times), and a panel at 3 m with a box hanging under it at 0.6 to 1.1 m, a height a 2-D lidar "
+        "at 0.28 m would not see (no collisions, 99 % within 100 mm).", body))
     s.append(Paragraph("Limits", h2))
     s.append(Paragraph(
         "A face that rests on the floor, or that faces down less than about 0.5 m above it, is not visible from any station. "
@@ -273,7 +275,7 @@ def build():
     story = [Paragraph("Hangar Scan Challenge: bill of materials", h1),
              Paragraph(
                  "Thirteen FARO Focus Premium laser scanners are fixed on roof hangers and catwalk brackets. A fourteenth Focus "
-                 "Premium rides on a Clearpath Husky A200 with a SICK TiM571 lidar. Coded targets on the hangar walls give every "
+                 "Premium rides on a Clearpath Husky A200 with an Ouster OS0-32 lidar. Coded targets on the hangar walls give every "
                  "scan its pose. Prices are in USD. They are estimates from public sources, not quotes. For each item of premium "
                  "hardware, the Notes column gives the justification for the item. The system write-up is at the end. "
                  f"Date: {date.today().isoformat()}.", body),

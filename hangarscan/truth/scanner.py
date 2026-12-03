@@ -10,18 +10,24 @@ import numpy as np
 ARCSEC = np.pi / (180 * 3600)
 
 
-def lidar2d_scan(scene, x, y, yaw_deg, spec, rng):
-    """Truth-side 2-D lidar (SICK TiM571 class) on the rover: one horizontal sweep at the mount
-    height from the TRUE rover pose. Returns hit points in the sensor frame (x forward)."""
-    h = spec["mount_height_m"]
-    half = np.radians(spec["fov_horizontal_deg"] / 2)
-    a = np.arange(-half, half, np.radians(spec["angular_resolution_deg"]))
-    yaw = np.radians(yaw_deg)
-    d_w = np.stack([np.cos(a + yaw), np.sin(a + yaw), np.zeros_like(a)], 1)
-    t, _, _ = scene.cast(np.broadcast_to([x, y, h], d_w.shape), d_w)
+def lidar3d_scan(scene, x, y, yaw_deg, spec, rng):
+    """Truth-side 3-D spinning lidar (Ouster OS0-32 class) on the rover: one frame from the TRUE
+    rover pose. 32 beams spread over the vertical field of view, one column per horizontal step.
+    Returns hit points in the rover frame (x forward, z up from the floor)."""
+    mx, my, mz = spec["mount_xyz_m"]
+    half_v = np.radians(spec["fov_vertical_deg"] / 2)
+    el = np.linspace(-half_v, half_v, spec["channels"])
+    az = np.arange(0, 2 * np.pi, np.radians(spec["horizontal_resolution_deg"]))
+    E, A = np.meshgrid(el, az, indexing="ij")
+    E, A = E.ravel(), A.ravel()
+    d_r = np.stack([np.cos(E) * np.cos(A), np.cos(E) * np.sin(A), np.sin(E)], 1)  # rover frame
+    c, s = np.cos(np.radians(yaw_deg)), np.sin(np.radians(yaw_deg))
+    Rz = np.array([[c, -s, 0], [s, c, 0], [0, 0, 1.0]])
+    origin = np.array([x, y, 0.0]) + Rz @ np.array([mx, my, mz])
+    t, _, _ = scene.cast(np.broadcast_to(origin, d_r.shape), d_r @ Rz.T)
     ok = np.isfinite(t) & (t >= spec["range_min_m"]) & (t <= spec["range_max_m"])
     r = t[ok] + rng.normal(0, spec["ranging_noise_mm"] / 1000.0, ok.sum())
-    return np.stack([r * np.cos(a[ok]), r * np.sin(a[ok]), np.full(ok.sum(), h)], 1)
+    return np.array([mx, my, mz]) + d_r[ok] * r[:, None]
 
 
 class TruthScanner:

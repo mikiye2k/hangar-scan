@@ -88,22 +88,26 @@ SECTIONS = [
          'https://batteryweb.com/collections/survey-test-equipment/products/faro-3d-laser-scanner-replacement-battery-144v-6750mah-li-ion',
          'Swap in for a long mission instead of waiting at the dock. Batteryweb lists it from $542.99 (regular price '
          '$667.99). A FARO original costs more; confirm the fit with the Focus Premium before you buy.'),
-        ('Navigation and safety lidar',
-         'SICK',
-         'TiM571-2050101',
+        ('Rover 3-D navigation lidar',
+         'Ouster',
+         'OS0-32 (32 beams, 90 deg vertical)',
          1,
-         2772,
-         2500,
-         2855,
-         'distributor',
-         'motion.com',
-         'https://www.motion.com/products/sku/09141496',
-         '<b>Justification:</b> Without it, the rover drives on wheel odometry between stations. In the simulation, 2 % '
+         6000,
+         2172,
+         7500,
+         'manufacturer',
+         'businesswire.com (Ouster)',
+         'https://www.businesswire.com/news/home/20200106005289/en/Ouster-Releases-New-Ultra-Wide-View-OS0-Lidar',
+         '<b>Justification:</b> Without a lidar, the rover drives on wheel odometry between stations. In the simulation, 2 % '
          'odometry drift on a 70 m drive put the rover up to about 1 m off its path, and it hit a low part 7 times in the '
-         'corner test. With the lidar, the rover localizes against the published hangar map to a few centimetres, looks '
-         'ahead before each leg, and stops to replan if the way is blocked. The same test then had no collisions. Range 25 '
-         'm, 270 deg, 0.33 deg, 15 Hz, statistical error 20 mm.<br/><br/><b>Price:</b> Motion lists the TiM571-2050101 at '
-         '$2,772; a later listing shows $2,855 with a surcharge. Low: eBay, $2,500 or best offer.'),
+         'corner test. I first used a 2-D lidar, but a 2-D lidar sees one slice at its mounting height, and the rover with '
+         'its scanner mast is 1.05 m tall, so a wing or an engine hanging between 0.5 and 1.1 m would be missed. The OS0 '
+         'sees 90 deg vertically, so it covers the whole height of the rover. It localizes the rover against the hangar map '
+         'to a few centimetres, looks ahead before each leg, and stops to replan if the way is blocked. Clearpath lists the '
+         'Ouster OS0, OS1 and OS2 as supported 3-D lidar accessories and installs the ROS driver when it ships one on a '
+         'robot. Range 0.3 to 45 m (15 m at 10 % reflectivity), 360 x 90 deg, 17 W. It is not a certified safety scanner; '
+         'the rover runs alone in a closed hangar.<br/><br/><b>Price:</b> Ouster launched the OS0-32 at $6,000. Low: a new '
+         'unit on eBay at $2,171.89. High: an allowance for a current reseller price with mount and cable.'),
         ('Autonomous charging',
          'Clearpath Robotics / WiBotic',
          'Husky UGV Wireless Charging Kit',

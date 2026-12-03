@@ -22,7 +22,7 @@ instruments.
 | Fixed scanners, 12 m catwalks | FARO Focus Premium 150 | 6 | upper sides, detection |
 | Fixed scanners, 6 m catwalks | FARO Focus Premium 150 | 4 | lower sides, nose and tail |
 | Mobile scanner | FARO Focus Premium 150 on a Clearpath Husky A200 | 1 + 1 | undersides, belly, wing lower surfaces |
-| Rover navigation lidar | SICK TiM571 2-D lidar on the Husky | 1 | localization (~3 cm) and obstacle detection while driving |
+| Rover navigation lidar | Ouster OS0-32 3-D lidar on the Husky (360 x 90 deg) | 1 | localization (~3 cm) and obstacle detection over the full rover height while driving |
 | Survey targets | printed coded checkerboards on the walls | 160 | mm-level pose of every scan |
 
 15 perception sensors in total (limit 20). Survey targets are not sensors (FAQ).
@@ -36,7 +36,7 @@ instruments.
 3. **Fine scan.** Each fixed scanner scans only the angular window around the
    object, with the step chosen for a target point spacing on the object.
 4. **Rover.** The rover picks stations that see the most unseen underside area
-   per second, drives there on A* paths through sensed-free floor (its 2-D lidar
+   per second, drives there on A* paths through sensed-free floor (its 3-D lidar
    localizes it against the hangar map and stops it to replan if the way is
    blocked), localizes from targets at each station (ICP fallback), and scans.
    What it sees updates its map.
@@ -71,15 +71,15 @@ for development only).
 
 Quality levels: `quick` (15 mm spacing), `standard` (8 mm), `high` (5 mm).
 
-## Results (Boeing 787-10, seed 1, standard)
+## Results (Boeing 787-10 as placed in GMR's STL, seed 1, standard)
 
 | Metric | This system | GMR sample |
 |---|---|---|
-| Coverage within 3 mm | 45.6 % | 0.13 % |
-| Coverage within 10 mm | 96.4 % | n/a |
-| Coverage within 100 mm | 99.1 % | 10.9 % |
-| RMS point error | 1.5 mm | ~20 mm |
-| Simulated time to full scan | 16.5 min | 312 min |
+| Coverage within 3 mm | 56.7 % | 0.13 % |
+| Coverage within 10 mm | 98.2 % | n/a |
+| Coverage within 100 mm | 99.4 % | 10.9 % |
+| RMS point error | 1.4 mm | ~20 mm |
+| Simulated time to full scan | 24.0 min | 312 min |
 | Collisions | 0 | 0 |
 
 ## Config

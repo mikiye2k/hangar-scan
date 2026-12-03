@@ -39,28 +39,41 @@
       ],
       "power_note": "Fixed units run on the FARO AC power supply from catwalk/roof outlets (no battery drain). The rover unit runs on its battery."
     },
-    "sick_tim571": {
-      "make": "SICK",
-      "model": "TiM571-2050101",
-      "type": "2-D safety/navigation lidar on the rover",
-      "datasheet": "https://www.generationrobots.com/en/403310-sick-tim571-2050101-laser-range-finder.html",
-      "range_min_m": 0.05,
-      "range_max_m": 25.0,
-      "fov_horizontal_deg": 270.0,
-      "angular_resolution_deg": 0.33,
-      "scan_rate_hz": 15,
-      "ranging_noise_mm": 20.0,
-      "mount_height_m": 0.28,
+    "ouster_os0_32": {
+      "make": "Ouster",
+      "model": "OS0-32 (gen 7)",
+      "type": "3-D lidar on the rover: navigation localization and obstacle detection while driving",
+      "datasheet": "https://docs.clearpathrobotics.com/docs_robots/accessories/sensors/lidar_3d/ouster",
+      "datasheet_alt": "https://ouster.com/products/hardware/os0",
+      "channels": 32,
+      "fov_horizontal_deg": 360.0,
+      "fov_vertical_deg": 90.0,
+      "vertical_resolution_deg": 2.8,
+      "horizontal_resolution_deg": 0.35,
+      "range_min_m": 0.3,
+      "range_max_10pct_m": 15.0,
+      "range_max_80pct_m": 45.0,
+      "range_max_m": 45.0,
+      "range_accuracy_mm": 30.0,
+      "ranging_noise_mm": 15.0,
+      "frame_rate_hz": 10,
+      "power_w": 17.0,
+      "mass_kg": 0.447,
+      "voltage_v": "9 to 34",
+      "mount_xyz_m": [
+        0.3,
+        0.0,
+        0.5
+      ],
       "localization_sigma_m": 0.03,
       "localization_heading_sigma_deg": 0.5,
-      "_note": "Localization: scan matching against the published hangar map (AMCL-type), typical error a few cm.",
-      "datasheet_maker": "https://www.sick.com/us/en/catalog/products/lidar-and-radar-sensors/lidar-sensors/tim/tim571-2050101/p/p412444",
-      "systematic_error_mm": 60.0,
       "estimates": [
+        "ranging_noise_mm (taken as half the +/-3 cm accuracy)",
         "localization_sigma_m",
         "localization_heading_sigma_deg",
-        "mount_height_m"
-      ]
+        "mount_xyz_m"
+      ],
+      "_note": "Clearpath spec table (OS0 column, gen 7). Ouster's own page lists 35 m at 10% for the 128-channel OS0; we use Clearpath's more conservative figures."
     }
   },
   "platforms": {

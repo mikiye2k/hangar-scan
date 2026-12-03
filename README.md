@@ -67,19 +67,21 @@ find it from its own scans.
 
 ## Run locally
 
+To run a scan locally, install the requirements and start a run:
+
 ```
 pip install -r requirements.txt
 python run.py --object data/b787_10.stl --out out/run1 --seed 1 --quality standard
 ```
 
-You get three files in `out/run1/`:
+A local run writes three files to `out/run1/`:
 
 * `scan.ply` is the point cloud to submit.
 * `run_log.json` has the timeline, poses, rover path and any collisions.
 * `score.json` is how close the scan came to the real object. It's only for
   checking the work; the pipeline never reads it.
 
-There are three quality levels: `quick` (15 mm point spacing), `standard` (8 mm)
+Local runs have three quality levels: `quick` (15 mm point spacing), `standard` (8 mm)
 and `high` (5 mm, needs a big machine).
 
 ## Results on the 787-10
@@ -115,7 +117,7 @@ background mode. When the run finishes you can download the PLY and the run
 report, and watch a 3D replay that you can fast-forward up to 300x. Runs are
 kept for 6 days.
 
-To run the site on your own computer:
+To run the site locally:
 
 ```
 pip install -r requirements.txt -r requirements-web.txt

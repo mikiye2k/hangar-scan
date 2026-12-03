@@ -273,10 +273,11 @@ def build():
                             title="Hangar Scan Challenge: bill of materials and system write-up", author="Mikiyas Tekie")
     story = [Paragraph("Hangar Scan Challenge: bill of materials", h1),
              Paragraph(
-                 "Thirteen FARO Focus Premium laser scanners are fixed on roof hangers and catwalk brackets. A fourteenth Focus "
-                 "Premium rides on a Clearpath Husky A200 with an Ouster OS0-32 lidar. Coded targets on the hangar walls give every "
-                 "scan its pose. All prices are in US dollars and come from public listings; none is a vendor quote. The Notes "
-                 "column explains why each major part was chosen, and a description of the whole system follows the tables. "
+                 "Thirteen FARO Focus Premium laser scanners are mounted high up, on the roof and the catwalks. A fourteenth one "
+                 "rides on a Clearpath Husky A200 rover, which uses an Ouster OS0-32 lidar to find its way. Printed targets on "
+                 "the hangar walls tell each scan exactly where it was taken from. Prices are in US dollars from public listings, "
+                 "not vendor quotes. The Notes column says why each main part was picked, and the system is described after "
+                 "the tables. "
                  f"Date: {date.today().isoformat()}.", body),
              summary(t), Spacer(1, 6), bom_table(), Spacer(1, 10)]
     story += assumptions() + writeup()

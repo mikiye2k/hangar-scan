@@ -31,7 +31,7 @@ SECTIONS = [
          'budget price comes from the SurveyingEpic listing for a new Focus Premium 150 with SCENE software and the power '
          'block. Other listings run from $21,500 at Echo Surveying (with SCENE and a tripod) to $31,400 at 3D Scanner Tech. '
          'Some sites show $5,750 to $8,150, but they do not state whether the unit is new or used, so the BOM leaves them '
-         'out. The FARO scanners are 83 % of the total, so a reseller quote is the first step before ordering.'),
+         'out. The FARO scanners are 82 % of the total, so a reseller quote is the first step before ordering.'),
         ('Mains power for the fixed scanners',
          'FARO',
          'AC power supply for continuous operation',
@@ -224,6 +224,19 @@ SECTIONS = [
          'https://zoro.com/moxa-80211n-wireless-client-us-band-0-to-60c-awk-1137c-us/i/G4842637',
          'Connects the rover and its scanner to the hangar Wi-Fi. Zoro lists the AWK-1137C-US at $662.99 (Zoro # G4842637).'
          ' The $800 high end allows for the wide-temperature -T version and antennas.'),
+        ('Workstation backup power',
+         'APC',
+         'Smart-UPS SMT1500C, 1500 VA / 1000 W, tower, 120 V',
+         1,
+         789,
+         733,
+         950,
+         'distributor',
+         'fullcompass.com',
+         'https://www.fullcompass.com/prod/545836-american-power-conversion-smt1500c-1500va-120v-ups-tower-with-smartconnect',
+         'Keeps the workstation and the network switch running through a short power cut, so a 25-minute merge is not lost'
+         ' and the PLY is not left half written. Full Compass lists it at $789. CDW has it on sale at $732.99, which sets '
+         'the low end, and Office Depot lists it at $949.99, which sets the high end.'),
     ]),
     ('SAFETY AND CALIBRATION', [
         ('Wireless emergency stop',
@@ -378,5 +391,50 @@ SECTIONS = [
          'for delivery. Labour is 2 technicians x 3 days x 8 h = 48 h, billed at $60 to $150 per hour (commercial '
          'electricians earn $21 to $50 per hour, Housecall Pro). The $8,700 is a $3,700 lift, $200 delivery and 48 h at '
          '$100.'),
+        ('Rover electrical integration',
+         'Custom build',
+         '24 V fuse block, safety relay, wiring harness, build and test',
+         1,
+         2000,
+         750,
+         4100,
+         'estimate',
+         'zoro.com',
+         'https://www.zoro.com/blue-sea-systems-atoatc-st-blade-fuse-block-system-blue-sea-systems-5026/i/G100688174/',
+         'Estimate for a custom build: the main parts have real prices, and the wiring and labour are engineering '
+         'judgement. The shop that builds it should quote it. It powers the four devices added to the rover from the '
+         "Husky's 24 V battery. All four take 24 V directly (Ouster 9 to 34 V, SICK 24 V, Moxa client 9 to 30 V, warning "
+         'light 10 to 48 V), so no voltage converters are needed. A Blue Sea 5026 12-circuit fuse block ($60.59 at Zoro, '
+         '$50.99 at Kartek) gives each device its own fuse. A Pilz PNOZ s4 24 V safety relay ($108.87 to $220 new on eBay)'
+         ' takes the SICK safety outputs and opens the Husky e-stop circuit. About $150 of wire, connectors and fuses, and'
+         ' 16 h of build and test at $100 per hour, make up the rest of the $2,000.'),
+        ('Rover sensor brackets',
+         'Custom fabrication',
+         'Machined 6061 aluminium brackets for the Ouster and the SICK',
+         1,
+         500,
+         200,
+         1200,
+         'estimate',
+         'zoro.com',
+         'https://www.zoro.com/zoro-select-plate-stock-al-6061-14-x-12-x-12-in-61p25x12-12/i/G0498836',
+         'Estimate for a custom part: the plate price is real, and the machining is engineering judgement. A machine shop '
+         'should quote it. One bracket holds the Ouster at its 0.50 m mount point, and one holds the SICK low on the front'
+         ' of the Husky. Both are cut from 1/4 in 6061 plate, which Zoro sells at $37.69 for a 12 x 12 in piece. About 4 h'
+         ' of machining at $100 per hour and the fasteners make up the rest of the $500.'),
+        ('Cable supports on the catwalks',
+         'nVent CADDY',
+         'CAT32HP 2 in J-hooks, packs of 50',
+         8,
+         291,
+         291,
+         365,
+         'distributor',
+         'standardelectricsupply.com',
+         'https://www.standardelectricsupply.com/Erico-CAT32HP-J-Hook',
+         'Holds the 600 m of network cable along the catwalk rails and up to the roof, so no cable hangs loose where '
+         'people walk. With a hook every 5 ft, that is about 400 hooks, or 8 packs of 50. Standard Electric Supply sells a'
+         ' pack for $291.11, about $5.82 per hook. Elliott Electric lists a pack at $364.92, which sets the high end. '
+         'Fixing them to the rails is part of the installation line.'),
     ]),
 ]

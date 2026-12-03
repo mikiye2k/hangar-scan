@@ -131,7 +131,7 @@ def assumptions():
         "The point estimate is the budget price; the range runs from the cheapest credible listing found to the "
         "highest. A line marked <i>estimate</i> or <i>quote required</i> could not be priced from one public listing, so its "
         "note shows how the number was reached. Custom brackets and hangers are priced as bought material plus shop fabrication. "
-        "The FARO scanners are 83% of the total and FARO sells on quote, so a reseller quote is the first call to make; "
+        "The FARO scanners are 82% of the total and FARO sells on quote, so a reseller quote is the first call to make; "
         "secondhand Focus units are the main way to bring the total down.", body))
     s.append(Paragraph("Technical assumptions", h2))
     s.append(Paragraph(

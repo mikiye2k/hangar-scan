@@ -111,14 +111,14 @@ had no collisions in any of these tests. The test scripts are in `tools/`.
 * `config/site.json` has the hangar dimensions, where every scanner is mounted,
   the target layout and the scan settings.
 
-## Web app
+## The web link
 
-`app.py` is the web app at the live link above. In the web app you upload an STL
-and pick live or background mode. When the run finishes you can download the PLY and the run
+`app.py` runs the site at the link above. You upload an STL and pick live or
+background mode. When the run finishes you can download the PLY and the run
 report, and watch a 3D replay that you can fast-forward up to 300x. Runs are
 kept for 6 days.
 
-To run the web app locally:
+To run the site locally:
 
 ```
 pip install -r requirements.txt -r requirements-web.txt

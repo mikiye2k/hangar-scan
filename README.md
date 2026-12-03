@@ -15,10 +15,11 @@ Live link: https://mikiye2k--hangar-scan-web.us-east.modal.run
 | Scanners on the 6 m catwalks | FARO Focus Premium 150 | 4 | lower sides, nose and tail |
 | Rover | Clearpath Husky A200 carrying a FARO Focus Premium 150 | 1 + 1 | the underside, belly and under the wings |
 | Rover lidar | Ouster OS0-32 | 1 | lets the rover know where it is and see obstacles |
+| Rover safety scanner | SICK nanoScan3 | 1 | stops the rover if a person gets too close |
 | Wall targets | printed checkerboard targets | 160 | give every scan its exact position |
 
-That's 15 sensors: 14 FARO scanners plus the Ouster on the rover, which is under
-the limit of 20. The wall targets are just printed boards, and the FAQ confirms
+That's 16 sensors: 14 FARO scanners, plus the Ouster and the SICK safety scanner on
+the rover, which is under the limit of 20. The wall targets are just printed boards, and the FAQ confirms
 they don't count as sensors.
 
 The scanners are FARO units because the scoring counts points within 3 mm of the

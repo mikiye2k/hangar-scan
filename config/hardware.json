@@ -74,6 +74,20 @@
         "mount_xyz_m"
       ],
       "_note": "Clearpath spec table (OS0 column, gen 7). Ouster's own page lists 35 m at 10% for the 128-channel OS0; we use Clearpath's more conservative figures."
+    },
+    "sick_nanoscan3": {
+      "make": "SICK",
+      "model": "nanoScan3 NANS3-CAAZ30AN1 (part 1100334)",
+      "type": "certified safety laser scanner on the front of the rover: stops the rover when a person enters its protective field",
+      "product_page": "https://www.lesman.com/nans3-caaz30an1",
+      "safety_rating": "Type 3, SIL 2",
+      "protective_field_range_m": 3.0,
+      "scanning_angle_deg": 275.0,
+      "safety_outputs": 2,
+      "supply_voltage_v": 24,
+      "enclosure": "IP65, indoor use",
+      "mount": "front of the Husky top plate, wired into the Husky e-stop circuit",
+      "_note": "A hardware safety stop, separate from the autonomy. The simulation does not model it; collisions are checked by the truth-side audit instead."
     }
   },
   "platforms": {

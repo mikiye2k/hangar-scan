@@ -131,7 +131,7 @@ def assumptions():
         "The point estimate is the budget price; the range runs from the cheapest credible listing found to the "
         "highest. A line marked <i>estimate</i> or <i>quote required</i> could not be priced from one public listing, so its "
         "note shows how the number was reached. Custom brackets and hangers are priced as bought material plus shop fabrication. "
-        "The FARO scanners are 88% of the total and FARO sells on quote, so a reseller quote is the first call to make; "
+        "The FARO scanners are 83% of the total and FARO sells on quote, so a reseller quote is the first call to make; "
         "secondhand Focus units are the main way to bring the total down.", body))
     s.append(Paragraph("Technical assumptions", h2))
     s.append(Paragraph(
@@ -221,8 +221,8 @@ def writeup():
         "on the catwalk rails and the roof steel, the outlet locations, Wi-Fi coverage at floor level and a clear dock spot "
         "for the rover, and agree lift access and work rules with the facility. (2) Install and survey: mount the scanners, "
         "hang the targets, and have the survey crew shoot every target centre; keep the survey file under version control. "
-        "(3) Day-one checks: every scanner must localize from the targets and agree with the survey within 2 mm, and a known "
-        "reference object (a calibrated box or sphere) is scanned and measured before any customer part. (4) Acceptance run on "
+        "(3) Day-one checks: every scanner must localize from the targets and agree with the survey within 2 mm, and the six "
+        "reference spheres, surveyed with the targets, are scanned and checked before any customer part. (4) Acceptance run on "
         "a customer part with the customer present, reviewing the coverage and the collision log together. Step 3 is repeated "
         "after any bump to a mount or any change to the walls.", body))
     s.append(Paragraph("Test results", h2))

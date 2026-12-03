@@ -31,7 +31,7 @@ SECTIONS = [
          'budget price comes from the SurveyingEpic listing for a new Focus Premium 150 with SCENE software and the power '
          'block. Other listings run from $21,500 at Echo Surveying (with SCENE and a tripod) to $31,400 at 3D Scanner Tech. '
          'Some sites show $5,750 to $8,150, but they do not state whether the unit is new or used, so the BOM leaves them '
-         'out. The FARO scanners are 88 % of the total, so a reseller quote is the first step before ordering.'),
+         'out. The FARO scanners are 83 % of the total, so a reseller quote is the first step before ordering.'),
         ('Mains power for the fixed scanners',
          'FARO',
          'AC power supply for continuous operation',
@@ -112,7 +112,7 @@ SECTIONS = [
          'map to a few centimetres, looks ahead before each leg, and stops to replan if the way is blocked. Clearpath '
          'lists the Ouster OS0, OS1 and OS2 as supported 3-D lidar accessories and installs the ROS driver when it ships '
          'one on a robot. Range 0.3 to 45 m (15 m at 10 % reflectivity), 360 x 90 deg, 17 W. It is not a certified safety '
-         'scanner; the rover runs alone in a closed hangar.<br/><br/><b>Price:</b> Ouster launched the OS0-32 at $6,000, '
+         'device; the SICK nanoScan3 line below covers that.<br/><br/><b>Price:</b> Ouster launched the OS0-32 at $6,000, '
          'and that is the budget figure. A new unit is listed on eBay at $2,171.89, which sets the low end. The $7,500 '
          'high end is an allowance for a current reseller price with the mount and cable.'),
         ('Autonomous charging',
@@ -259,6 +259,67 @@ SECTIONS = [
          'member and $150 to $400 for the total station, so 2 people x 9 h x $120 plus $275 comes to about $2,500. That '
          'guide is a weak source, so a local survey firm should quote it. The survey must be repeated if a wall panel is '
          'replaced.'),
+        ('Rover safety laser scanner',
+         'SICK',
+         'nanoScan3 NANS3-CAAZ30AN1',
+         1,
+         4099,
+         3673,
+         5420,
+         'distributor',
+         'doigcorp.com',
+         'https://www.doigcorp.com/1100334-SICK-NANS3-CAAZ30AN1',
+         'A certified safety scanner (Type 3, SIL 2) on the front of the rover. If a person walks into its 3 m protective '
+         'field, its safety outputs open the Husky e-stop circuit and the rover stops, whatever the software is doing. The'
+         ' Ouster is not a safety device, so this is needed whenever people work in the hangar during a scan. One unit '
+         'covers 275 deg at the front and sides; a second one at the back would give full cover. Doig Corp, an authorized '
+         'SICK distributor, lists it at $4,099, and that is the budget figure. Kempston Controls has it for $3,673.46, '
+         'which sets the low end. RS Components lists it at $5,419.60, which sets the high end. One listing at $1,893.67 '
+         'is left out because it is likely surplus stock.'),
+        ('Reference spheres for calibration checks',
+         'AdirPro / Tiger Supplies',
+         '145 mm scanning spheres with magnetic base, set of 6',
+         1,
+         550,
+         518,
+         726,
+         'distributor',
+         'tigersupplies.com',
+         'https://tigersupplies.com/products/6-scanning-spheres-145mm-diameter-with-magnetic-base',
+         'The reference object for the day-one check and for the check before each customer part. The six spheres go on '
+         'magnetic bases on the hangar floor, and the survey crew measures their centres with the total station during the'
+         ' target survey. Every scanner then has to find the same centres within 2 mm. 145 mm is the standard size for the'
+         ' FARO Focus. Tiger Supplies sells the set for $549.95, and another Tiger listing shows $517.75, which sets the '
+         'low end. The AdirPro list price of $725.93 sets the high end. The spheres themselves are not calibrated; the '
+         'survey gives them their reference values.'),
+        ('Rover warning light',
+         'Global Industrial',
+         'LED forklift safety spotlight, blue, 10 to 48 V',
+         1,
+         113,
+         26,
+         196,
+         'distributor',
+         'zoro.com',
+         'https://www.zoro.com/global-industrial-led-forklift-safety-spotlight-blue-988717/i/G308826736/',
+         'Shines a blue spot on the floor ahead of the rover, so people see it coming even when the rover is hidden under '
+         'a wing. It runs on the 24 V Husky battery. Zoro lists it at $112.99. The cheapest similar light is an HQRP unit '
+         'at $25.86 (Best Buy), and the Crown forklift version at $195.88 sets the high end.'),
+        ('Scanner calibration, one round',
+         'FARO',
+         'Factory calibration and certificate, Focus Premium',
+         14,
+         1450,
+         850,
+         2400,
+         'estimate',
+         'knowledge.faro.com',
+         'https://knowledge.faro.com/Hardware/Focus/Focus/Calibration-Certification_and_Maintenance_services_for_the_Focus',
+         'Keeps all 14 scanners at their datasheet accuracy. FARO cleans each unit, calibrates it to factory '
+         'specifications and issues a new certificate. Most FARO warranty plans include annual certification, so the first'
+         ' year may be covered; this line budgets one round after that. FARO lists no public price. Buying guides give '
+         '$850 to $2,400 per scanner, and $1,450 per year is the figure most of them use. Ask a FARO service center for a '
+         'quote. Two scanners can go out at a time while the other twelve keep working.'),
     ]),
     ('INTEGRATION AND FABRICATION', [
         ('Roof hanger',

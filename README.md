@@ -50,20 +50,20 @@ cost breakdown and the reason for each part are in `docs/BOM_and_writeup.pdf`.
 
 ## Keeping the simulation honest
 
-Rules 7, 8 and 12 say the system can't peek at the answer, so the code is split
-in two:
+Rules 7, 8 and 12 say the robot can't know where the object is ahead of time. So
+the code is split into two parts that don't share that information:
 
-* `hangarscan/truth/` plays the real world. It's the only code that opens the
-  object STL. It fires the simulated laser beams, checks for collisions, and
-  scores the result.
-* `hangarscan/pipeline/` is the robot's brain. It never sees the object STL. It
-  only gets the hangar model (the published map), the config files, and the raw
-  measurements the instruments would really give it.
-* `hangarscan/executor.py` connects the two and only passes across what a real
-  instrument would report.
+* `hangarscan/truth/` stands in for the real world. It's the only part that loads
+  the object. It simulates the laser beams hitting the object, watches for
+  collisions, and grades the final scan.
+* `hangarscan/pipeline/` is the part that would run on the real robot. It never
+  loads the object. It only has the hangar model, the config files, and the
+  measurements the scanners send back.
+* `hangarscan/executor.py` sits between the two and only hands over what a real
+  scanner would measure.
 
-The object stays exactly where the uploaded STL puts it. The pipeline still has to
-find it from its own scans.
+The object is left exactly where the uploaded STL puts it, and the pipeline still
+has to find it with its own scans.
 
 ## Run it yourself
 

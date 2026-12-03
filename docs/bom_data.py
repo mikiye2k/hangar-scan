@@ -156,11 +156,10 @@ SECTIONS = [
          'list',
          'dell.com',
          'https://dell.com/en-us/shop/desktop-computers/precision-3680-tower-workstation/spd/precision-t3680-workstation/s001dpt3680mtus_vp',
-         'Runs registration, merging and the output. A 787 scan at standard density has about 100 million points, so the '
-         'merge needs the 128 GB. The $3,250 is built from parts: Dell lists the Precision 3680 from $1,129, a 128 GB (2 x'
+         'This computer puts all the scans together and writes the final file. A full 787 scan at standard quality has '
+         'about 100 million points, so it needs 128 GB of memory. The $3,250 is built from parts: Dell lists the Precision 3680 from $1,129, a 128 GB (2 x'
          ' 64 GB) DDR5 kit is $1,494.99 at Newegg (Corsair Vengeance), and a 4 TB WD_BLACK SN850X is $619.99 at Newegg. A '
-         'faster CPU and a $2,216.99 memory kit bring it to $4,500. Memory prices are changing quickly at the time of '
-         'writing.'),
+         'faster CPU and a $2,216.99 memory kit bring it to $4,500.'),
         ('Industrial Ethernet switch',
          'Linovision',
          'POE-SW716GM-10G, 16-port gigabit, 4 x 10G SFP+, DIN rail, L3 managed',
@@ -171,7 +170,7 @@ SECTIONS = [
          'list',
          'linovision.com',
          'https://global.linovision.com/products/poe-sw716gm-10g',
-         'Connects the 13 fixed scanners and the workstation; the 10G uplink carries the scan data to the workstation. '
+         'Wires the 13 fixed scanners to the workstation. Its fast 10G port carries the scan data to the workstation. '
          'Linovision lists it at $649, and a back-order listing shows $599. The EU store sells it for EUR 749.99, about '
          '$820 with duties, which sets the high end. A non-PoE version or a Moxa or Kyland switch with the same ports '
          'would also work, but those are sold on quote.'),
@@ -185,7 +184,7 @@ SECTIONS = [
          'distributor',
          'homedepot.com',
          'https://www.homedepot.com/p/Micro-Connectors-Inc-Micro-Connectors-1000-ft-Blue-Solid-Shielded-STP-CAT6-Outdoor-UV-Resistant-Bulk-Ethernet-Cable-TR4-560BL-OUT/307835315',
-         'About 600 m of cable runs along the catwalks and up to the roof hangers, so the job needs two 1000 ft boxes. '
+         'About 600 m of cable runs along the catwalks and up to the roof scanners, so the job needs two 1000 ft boxes. '
          'Home Depot lists shielded outdoor Cat6 at $250.87 to $468.62 per box. The $800 is two boxes at $323.99 plus '
          'about $150 for shielded connectors and patch panel parts, which is an estimate.'),
         ('Hangar Wi-Fi access point',
@@ -198,7 +197,7 @@ SECTIONS = [
          'distributor',
          'digikey.com',
          'https://www.digikey.com/en/products/detail/icomtech-inc/AWK-3131A-US/15198169',
-         'Mounted high on a wall so the rover has a clear signal anywhere on the floor. DigiKey lists it at $1,411, and '
+         'Mounted high on a wall so the rover gets a strong signal anywhere on the floor. DigiKey lists it at $1,411, and '
          'Newegg at $1,410. Industrial Networking has it for $1,209.31. The wide-temperature version (-T, -40 to 75 deg C)'
          ' costs $1,478.18 and sets the high end.'),
         ('Rover Wi-Fi client',
@@ -211,8 +210,8 @@ SECTIONS = [
          'distributor',
          'zoro.com',
          'https://zoro.com/moxa-80211n-wireless-client-us-band-0-to-60c-awk-1137c-us/i/G4842637',
-         'Links the rover and its scanner to the hangar network. Zoro lists the AWK-1137C-US at $662.99 (Zoro # G4842637).'
-         ' The $800 high end is an allowance for the wide-temperature -T version and antennas.'),
+         'Connects the rover and its scanner to the hangar Wi-Fi. Zoro lists the AWK-1137C-US at $662.99 (Zoro # G4842637).'
+         ' The $800 high end allows for the wide-temperature -T version and antennas.'),
     ]),
     ('SAFETY AND CALIBRATION', [
         ('Wireless emergency stop',

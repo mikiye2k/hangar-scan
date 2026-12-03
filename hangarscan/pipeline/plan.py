@@ -18,8 +18,11 @@ def covering_arc(angles):
     return a0, a1
 
 
-def scan_window(pose, obj_pts, spec, spacing_m, max_rays, margin_deg=1.5, max_range=None):
-    """Angular window and step for one scanner so the object gets ~spacing_m point spacing."""
+def scan_window(pose, obj_pts, spec, spacing_m, max_rays, margin_deg=1.5, max_range=None,
+                fine_spacing_m=0.003, fine_rays=2_000_000):
+    """Angular window and step for one scanner so the object gets ~spacing_m point spacing.
+    A small window (small or far object) is scanned at fine_spacing_m instead when that
+    stays under fine_rays, which costs a couple of seconds of scan time."""
     p = pose.to_sensor(obj_pts)
     r = np.linalg.norm(p, axis=1)
     m = r > spec["range_min_m"]
@@ -35,7 +38,11 @@ def scan_window(pose, obj_pts, spec, spacing_m, max_rays, margin_deg=1.5, max_ra
     a0, a1 = a0 - mg, a1 + mg
     e0 = max(el.min() - mg, np.radians(spec["elevation_min_deg"]))
     e1 = min(el.max() + mg, np.radians(spec["elevation_max_deg"]))
-    step = max(spacing_m / np.median(r), np.radians(spec["finest_step_deg"]))
+    finest = np.radians(spec["finest_step_deg"])
+    step = max(spacing_m / np.median(r), finest)
+    fine = max(fine_spacing_m / np.median(r), finest)
+    if fine < step and (a1 - a0) * (e1 - e0) / fine ** 2 <= fine_rays:
+        step = fine
     rays = (a1 - a0) * (e1 - e0) / step ** 2
     if rays > max_rays:
         step *= np.sqrt(rays / max_rays)

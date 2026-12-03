@@ -307,6 +307,7 @@ def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard
     err = np.zeros(2)  # true minus estimated rover position (truth only)
     stations_done = 0
     replans = 0
+    dropped = []
     rover_dev = None
     scan_est_s = 60.0  # running estimate of one station scan, for the battery check
 
@@ -316,6 +317,8 @@ def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard
     while stations_done < sc["rover_max_stations"] and work_time() < sc["rover_time_budget_s"]:
         rover_xy = st["xy"]
         cands = plan.candidate_stations(obj, grid, sc["rover_station_grid_m"])
+        if len(cands) and dropped:  # goals the rover could not start toward are not tried again
+            cands = cands[cKDTree(np.array(dropped)).query(cands)[0] > 0.5]
         if len(cands) == 0:
             log("rover: no free candidate stations")
             break
@@ -347,6 +350,8 @@ def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard
             continue
         drive_m, odo, reached = drive(path)
         if not reached:
+            if drive_m < 0.1:  # blocked before moving: drop this goal so the next plan picks another
+                dropped.append(goal)
             replans += 1
             if replans > 30:
                 log("rover: too many blocked paths; ending the rover mission")

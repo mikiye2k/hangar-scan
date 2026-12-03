@@ -59,16 +59,16 @@ SECTIONS = [
          'secondhand',
          'ebay.com',
          'https://www.ebay.com/itm/186866853684',
-         '<b>Justification:</b> The rover carries a fourteenth Focus Premium under the object, where the fixed units '
-         'cannot see: the bottom of the fuselage, the undersides of the wings and tail, and the lowest parts of the sides.'
-         ' The Husky is 0.39 m high and has a rated payload of 75 kg, so the scanner, mast and lidar are well inside its '
-         'limits, and the scanner head at 0.90 m fits under the wings. Run time is 3 h nominal on the stock lead-acid '
-         'battery. In the 787 run the rover made 20 stations and used about 10 % of its battery. A new Husky costs more, '
-         'and the A200 matches the official Clearpath meshes that the simulation shows.<br/><br/><b>Price:</b> Clearpath '
-         'no longer sells the A200 new, so the price comes from the used market. The budget figure is a used A200 that '
-         'sold on eBay for $14,888 with a best offer accepted. A used unit from a university lab is listed on eBay at '
-         '$10,500 or best offer, which sets the low end. A new Husky costs $19,000 to $24,000 (robozaps.com), so $24,000 '
-         'is the high end.'),
+         "<b>Justification:</b> The Husky takes the rover's FARO under the object, where no fixed scanner can see: the "
+         'bottom of the fuselage, the undersides of the wings and tail, and the lowest parts of the sides. It is 0.39 m '
+         'tall and rated for 75 kg, so the scanner, mast and lidars are well within its limits, and the scanner head at '
+         '0.90 m clears the wings. In the 787 run it stopped at 20 spots and used about 10 % of its battery. The A200 is '
+         "also the robot that Clearpath's official 3D models show, so the simulation viewer uses the real "
+         'robot.<br/><br/>The disadvantage is run time: about 3 h on the standard lead-acid battery. For this reason, the '
+         'rover checks its battery before every stop and charges at its dock when it needs to.<br/><br/><b>Price:</b> '
+         'Clearpath no longer sells the A200 new. The budget figure is a used A200 that sold on eBay for $14,888 with a '
+         'best offer accepted. A used university lab unit listed on eBay at $10,500 sets the low end, and a new Husky at '
+         '$19,000 to $24,000 (robozaps.com) sets the high end.'),
         ('Terrestrial laser scanner on the rover',
          'FARO',
          'Focus Premium 150 with SCENE and power block',
@@ -79,8 +79,12 @@ SECTIONS = [
          'reseller list',
          'surveyingepic.com',
          'https://surveyingepic.com/terrestrial-3d-scanner/faro-focus-premium-150-scanner',
-         'The same model as the fixed units, so all scans have one noise model and the same target procedure. It runs on '
-         'its own battery, about 4 h typical (FARO brochure). The price follows the fixed scanner line above.'),
+         '<b>Justification:</b> The same FARO Focus Premium as the fixed scanners, held at 0.90 m on the mast. One model '
+         'everywhere means every scan has the same accuracy, uses the same target method and shares one set of spare '
+         'parts. A cheaper mobile scanner would be noisier, and its belly scans would no longer match the rest of the '
+         'cloud.<br/><br/>The disadvantage is that it has its own battery, about 4 h (FARO brochure), separate from the '
+         "Husky's. For this reason, the battery check covers both, and a spare battery is on the next "
+         'line.<br/><br/><b>Price:</b> The same as the fixed scanner line above.'),
         ('Spare scanner battery',
          'FARO compatible',
          'Power Block replacement, 14.4 V 6750 mAh (ACCS-PWR-0014)',
@@ -91,9 +95,12 @@ SECTIONS = [
          'distributor',
          'batteryweb.com',
          'https://batteryweb.com/collections/survey-test-equipment/products/faro-3d-laser-scanner-replacement-battery-144v-6750mah-li-ion',
-         'Swap in for a long mission instead of waiting at the dock. Batteryweb sells it for $542.99, down from a regular '
-         'price of $667.99, which sets the high end. A FARO original costs more; confirm the fit with the Focus Premium '
-         'before buying.'),
+         "<b>Justification:</b> A second battery for the rover's FARO. Swapping it in is quick, so a long scan does not "
+         'have to stop while the scanner charges at the dock.<br/><br/>The disadvantage is that a person has to make the '
+         'swap. For this reason, a fully hands-off run still charges at the dock, and the spare is for long jobs with a '
+         'crew on site.<br/><br/><b>Price:</b> Batteryweb sells it for $542.99, down from a regular price of $667.99, '
+         'which sets the high end. A FARO original costs more; check with FARO that it fits the Focus Premium before '
+         'buying.'),
         ('Rover 3-D navigation lidar',
          'Ouster',
          'OS0-32 (32 beams, 90 deg vertical)',
@@ -104,17 +111,17 @@ SECTIONS = [
          'manufacturer',
          'businesswire.com (Ouster)',
          'https://www.businesswire.com/news/home/20200106005289/en/Ouster-Releases-New-Ultra-Wide-View-OS0-Lidar',
-         '<b>Justification:</b> Without a lidar, the rover drives on wheel odometry between stations. In the simulation, 2'
-         ' % odometry drift on a 70 m drive put the rover up to about 1 m off its path, and it hit a low part 7 times in '
-         'the corner test. A 2-D lidar was tried first, but it sees one slice at its mounting height, and the rover with '
-         'its scanner mast is 1.05 m tall, so a wing or an engine hanging between 0.5 and 1.1 m would be missed. The OS0 '
-         'sees 90 deg vertically, so it covers the whole height of the rover. It localizes the rover against the hangar '
-         'map to a few centimetres, looks ahead before each leg, and stops to replan if the way is blocked. Clearpath '
-         'lists the Ouster OS0, OS1 and OS2 as supported 3-D lidar accessories and installs the ROS driver when it ships '
-         'one on a robot. Range 0.3 to 45 m (15 m at 10 % reflectivity), 360 x 90 deg, 17 W. It is not a certified safety '
-         'device; the SICK nanoScan3 line below covers that.<br/><br/><b>Price:</b> Ouster launched the OS0-32 at $6,000, '
-         'and that is the budget figure. A new unit is listed on eBay at $2,171.89, which sets the low end. The $7,500 '
-         'high end is an allowance for a current reseller price with the mount and cable.'),
+         '<b>Justification:</b> The OS0-32 sees 360 deg around and 90 deg up and down, out to 45 m (15 m on dark surfaces '
+         "with 10 % reflectivity), at 17 W. That covers the rover's full 1.05 m height, so a wing or engine hanging "
+         "between 0.5 and 1.1 m is seen before the rover reaches it. It tracks the rover's position against the hangar map"
+         ' to within a few centimetres, checks the path before each drive, and stops to find a new path if something is in'
+         ' the way. Without it, the rover counts wheel turns between stops; in the simulation that drifted 2 % on a 70 m '
+         'drive, put the rover up to 1 m off its path, and caused 7 hits in the corner test. A 2-D lidar sees only one '
+         'flat slice at its own height and would miss those overhangs. Clearpath sells the OS0 as a 3-D lidar add-on and '
+         'installs its software when it ships one on a robot.<br/><br/>The disadvantage is that it is not a certified '
+         'safety device. For this reason, the SICK nanoScan3 in Safety and Calibration handles stopping for '
+         'people.<br/><br/><b>Price:</b> Ouster launched the OS0-32 at $6,000, and that is the budget figure. A new unit '
+         'on eBay at $2,171.89 sets the low end, and $7,500 allows for a current reseller price with the mount and cable.'),
         ('Autonomous charging',
          'Clearpath Robotics / WiBotic',
          'Husky UGV Wireless Charging Kit',
@@ -125,11 +132,13 @@ SECTIONS = [
          'quote required',
          'maverickdrone.com',
          'https://www.maverickdrone.com/products/charging-dock-s10-pro',
-         'The rover charges at its dock with nobody there, so a run stays fully autonomous. The kit has a WiBotic '
-         "transmitter in a weatherproof station, a receiver and mounts for the Husky, 300 W maximum. Clearpath's store "
-         'shows no price for it. The budget figure of $4,800 comes from the closest autonomous charging dock with a public'
-         ' price, the Deep Robotics Lynx dock. The Hello Robot Stretch dock at $995 sets the low end, and $8,000 is an '
-         'allowance at the high end. Clearpath should quote the real kit.'),
+         '<b>Justification:</b> The WiBotic kit charges the rover at its dock with no plug and nobody there, at up to 300 '
+         'W. It has a transmitter in a weatherproof station, a receiver and mounts for the Husky. The rover drives in, '
+         'charges and goes back to work, so a long run stays hands-off. A plug-in charger would need a person every '
+         'time.<br/><br/>The disadvantage is that Clearpath does not show a price for the kit. For this reason, the budget'
+         ' uses the closest dock with a public price, and Clearpath has to quote the real kit.<br/><br/><b>Price:</b> The '
+         'Deep Robotics Lynx dock at $4,800 is the budget figure. The Hello Robot Stretch dock at $995 sets the low end, '
+         'and $8,000 is an allowance at the high end.'),
         ('Scanner mast',
          'Custom fabrication',
          'Aluminium extrusion mast and FARO mounting plate',
@@ -140,10 +149,13 @@ SECTIONS = [
          'estimate',
          'zoro.com',
          'https://zoro.com/8020-extrusion-15s-72-in-l-15-in-w-3-in-h-1530-72/i/G2654513',
-         '80/20 1530 aluminium extrusion, cut to about 0.4 m, with a top plate and the FARO quick-mount adapter, on the '
-         'Husky top plate. The extrusion costs about $1.50 to $1.90 per inch: Zoro lists a 72 in bar at $115.99 and '
-         'Steiner Electric a 97 in bar at $144.53. The plates, brackets and adapter make up the rest of the $250, which is'
-         ' an estimate.'),
+         '<b>Justification:</b> A 0.4 m piece of 80/20 1530 aluminium extrusion bolted to the Husky top plate, with a top '
+         'plate and the FARO quick-mount adapter. It puts the scanner head at 0.90 m, high enough to see the belly at a '
+         'good angle and low enough to fit under the wings. A taller mast would see more but would sway more when the '
+         'rover stops.<br/><br/>The disadvantage is that it is a custom part. For this reason, it uses standard extrusion '
+         'and a stock adapter, so any machine shop can build it.<br/><br/><b>Price:</b> The extrusion costs about $1.50 to'
+         ' $1.90 per inch: Zoro lists a 72 in bar at $115.99 and Steiner Electric a 97 in bar at $144.53. The plates, '
+         'brackets and adapter make up the rest of the $250, an estimate.'),
     ]),
     ('COMPUTE AND NETWORKING', [
         ('Processing workstation',

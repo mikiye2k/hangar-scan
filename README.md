@@ -86,7 +86,8 @@ and `high` (5 mm, needs a big machine).
 
 ## Test results
 
-Boeing 787-10 left where the STL puts it, seed 1, standard quality.
+Test results for the Boeing 787-10, left where the STL puts it (seed 1, standard
+quality):
 
 | | Result |
 |---|---|
@@ -97,11 +98,11 @@ Boeing 787-10 left where the STL puts it, seed 1, standard quality.
 | Time to full scan | 24.0 min |
 | Collisions | 0 |
 
-The system was also tested on 8 other shapes at random positions and headings, including a wing
-on stands, a radome, a rotor blade and a ground vehicle, plus some edge cases: an
+Other test results: the system was also tested on 8 other shapes at random
+positions and headings, including a wing on stands, a radome, a rotor blade and a ground vehicle, plus some edge cases: an
 object next to the rover dock, one pushed into a corner, one hitting a catwalk
 scanner, and a panel with a box hanging underneath it at rover height. The rover
-had no collisions in any of them. The scripts are in `tools/`.
+had no collisions in any of these tests. The test scripts are in `tools/`.
 
 ## Config files
 

@@ -343,10 +343,11 @@ SECTIONS = [
          'estimate',
          'crescentelectric.com',
          'https://www.crescentelectric.com/product/123028/p1000-10gr-deep-solid-strut-channel-10-ft-x-1-58-inch-x-1-58-inch-green-steel-12-gauge',
-         'Hangs a scanner upside down 3.5 m below the ridge and above the crane, so its blind cone points at the roof. It '
-         'uses two 10 ft P1000 channels, which cost $50 each at Crescent Electric ($4.99 per foot) and $114 at Elliott '
-         'Electric. The beam clamps, bracing and the machined inverted mount make up most of the $1,000, which is an '
-         'estimate. A structural engineer must check the roof attachment.'),
+         'Estimate for a custom part: the channel prices are real, and the rest is engineering judgement. A steel '
+         'fabricator should quote it before ordering. It hangs a scanner upside down 3.5 m below the ridge and above the '
+         'crane, so its blind cone points at the roof. The two 10 ft P1000 channels cost $50 each at Crescent Electric '
+         '($4.99 per foot) and $114 at Elliott Electric. The beam clamps, bracing and the machined inverted mount make up '
+         'most of the $1,000. A structural engineer must sign off the roof attachment.'),
         ('Catwalk bracket',
          'Custom fabrication',
          'Unistrut P1000 cantilever clamped to the guardrail posts',
@@ -357,9 +358,10 @@ SECTIONS = [
          'estimate',
          'crescentelectric.com',
          'https://www.crescentelectric.com/product/123028/p1000-10gr-deep-solid-strut-channel-10-ft-x-1-58-inch-x-1-58-inch-green-steel-12-gauge',
-         'Holds the scanner 0.5 m inside the guardrail and above it, so the rail does not block the view down. It uses one'
-         ' 10 ft P1000 channel ($50 to $114), post clamps and fittings, and a FARO mounting plate. The fittings and plate '
-         'are estimated.'),
+         'Estimate for a custom part: the channel price is real, and the fittings and plate are engineering judgement. A '
+         'fabricator should quote it before ordering. It holds the scanner 0.5 m inside the guardrail and above it, so the'
+         ' rail does not block the view down. It uses one 10 ft P1000 channel ($50 to $114), post clamps and fittings, and'
+         ' a FARO mounting plate.'),
         ('Installation',
          'Installer',
          '100 ft boom lift for 1 week and two technicians for 3 days',
@@ -370,10 +372,11 @@ SECTIONS = [
          'estimate',
          'dozr.com',
          'https://dozr.com/blog/boom-lift-rental-cost',
-         'The roof scanners are at 27.5 m and the highest targets at 18.5 m, so a scissor lift is too short and the job '
-         'needs a 100 ft boom lift. Rental guides give $2,600 to $4,800 per week for the 100 to 125 ft class, plus $50 to '
-         '$400 for delivery. Labour is 2 technicians x 3 days x 8 h = 48 h, billed at $60 to $150 per hour (commercial '
+         'Estimate built from published rental and labour rates; a rental company and an installer should quote it. The '
+         'roof scanners are at 27.5 m and the highest targets at 18.5 m, so a scissor lift is too short and the job needs '
+         'a 100 ft boom lift. Rental guides give $2,600 to $4,800 per week for the 100 to 125 ft class, plus $50 to $400 '
+         'for delivery. Labour is 2 technicians x 3 days x 8 h = 48 h, billed at $60 to $150 per hour (commercial '
          'electricians earn $21 to $50 per hour, Housecall Pro). The $8,700 is a $3,700 lift, $200 delivery and 48 h at '
-         '$100. Quotes from a rental company and an installer should replace it.'),
+         '$100.'),
     ]),
 ]

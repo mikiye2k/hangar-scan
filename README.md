@@ -1,7 +1,6 @@
 # Hangar Scan Challenge
 
-A solution to the GrayMatter Robotics Hangar Scan Challenge. An object gets
-placed somewhere in the hangar, and the system has to find it on its own and
+An object gets placed somewhere in the hangar, and the system has to find it on its own and
 scan all of it into one point cloud. Everything here runs in simulation, but the
 hardware is real products with their datasheet specs.
 

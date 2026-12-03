@@ -46,9 +46,7 @@ cost breakdown and the reason for each part are in `docs/BOM_and_writeup.pdf`.
 6. **Stitch.** Every scan is moved into the hangar's coordinates, the
    hangar walls and floor are cut out, and overlapping points are merged on a 2 mm
    grid. The result is one binary PLY file with x, y, z and a sensor number per
-   point. It's saved as `scan.ply` in the run's output folder (see
-   [Run it yourself](#run-it-yourself)). The stitching code is in
-   [`hangarscan/pipeline/merge.py`](hangarscan/pipeline/merge.py).
+   point.
 
 ## Keeping the simulation honest
 

@@ -97,7 +97,17 @@ def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard
         lg.update(extra or {})
         tmp = out / "run_log.json.tmp"
         tmp.write_text(json.dumps(lg, indent=1))
-        tmp.replace(out / "run_log.json")
+        # On Windows the swap fails while a reader (the live viewer, OneDrive sync) has the file open.
+        # Retry briefly; a partial log can be skipped (the next one replaces it), the final one cannot.
+        for _ in range(600 if complete else 20):
+            try:
+                tmp.replace(out / "run_log.json")
+                break
+            except PermissionError:
+                time.sleep(0.1)
+        else:
+            if complete:
+                (out / "run_log.json").write_text(tmp.read_text())
         return lg
 
     def keep_scan(sensor_id, scan_id, est, pts, obj_pts, t0, t1):

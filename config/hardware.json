@@ -86,7 +86,9 @@
       "safety_outputs": 2,
       "supply_voltage_v": 24,
       "enclosure": "IP65, indoor use",
-      "mount": "front of the Husky top plate, wired into the Husky e-stop circuit",
+      "mount": "front bumper of the Husky, wired into the Husky e-stop circuit",
+      "mount_xyz_m": [0.56, 0.0, 0.2],
+      "dimensions_mm": "106.6 W x 80 H x 117.5 D (SICK datasheet, including system plug)",
       "_note": "A hardware safety stop, separate from the autonomy. The simulation does not model it; collisions are checked by the truth-side audit instead."
     }
   },

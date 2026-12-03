@@ -75,6 +75,7 @@ def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard
     sensor_tags = {}
     fixed = []
     traj = []
+    plans = []  # every path the planner made, logged before the rover drives it (FAQ: show planned paths)
     charges = []
     batteries = {}
 
@@ -89,7 +90,7 @@ def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard
               "fixed_scanners": [{"id": f["spec"]["id"], "level": f["spec"]["level"],
                                   "inverted": f["spec"]["inverted"], "pose": f["est"].as_dict()} for f in fixed],
               "targets": surveyed.round(4).tolist(), "dock": dock.tolist(),
-              "events": events, "rover_trajectory": traj, "collisions": collisions,
+              "events": events, "rover_trajectory": traj, "planned_paths": plans, "collisions": collisions,
               "power": {"fixed_scanners": "mains (FARO AC power supply on catwalk/roof outlets)",
                         **{k: b.as_list() for k, b in batteries.items()}, "charges": charges},
               "previews": [{"scan": p[0], "sensor": p[1], "t0": round(p[2], 1), "t1": round(p[3], 1),
@@ -203,7 +204,8 @@ def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard
     view_r = 9.0
     body = [("chassis", (-0.5, -0.35, 0.05), (0.5, 0.35, rover_hw["height_m"])),
             ("scanner mast", (-0.12, -0.12, rover_hw["height_m"]), (0.12, 0.12, rover_hw["scanner_mast_height_m"] + 0.15)),
-            ("lidar", (0.25, -0.05, rover_hw["height_m"]), (0.35, 0.05, 0.56))]
+            ("lidar", (0.25, -0.05, rover_hw["height_m"]), (0.35, 0.05, 0.56)),
+            ("safety scanner", (0.50, -0.055, 0.16), (0.62, 0.055, 0.24))]
     checker = CollisionChecker(scene, body)
     ref_cloud = detect.voxel_down(np.concatenate([s[3] for s in scans]), 0.01) if scans else None
 
@@ -245,6 +247,7 @@ def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard
         Returns (length driven, position error at the end, reached the goal)."""
         nonlocal err
         t0 = st["t"]
+        plans.append({"t": round(st["t"], 2), "path": [[round(float(q[0]), 3), round(float(q[1]), 3)] for q in path]})
         done = 0.0
         reached = True
         for i, (a, b) in enumerate(zip(path[:-1], path[1:])):
@@ -253,6 +256,7 @@ def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard
             yaw = float(np.degrees(np.arctan2(*(b - a)[::-1]))) if L > 1e-6 else st["yaw"]
             if not lidar_check(a, yaw, [tuple(a)] + [tuple(q) for q in path[i + 1:]]):
                 log(f"M1: lidar sees the way blocked at ({a[0]:.1f}, {a[1]:.1f}); stopping to replan")
+                events.append({"t": round(st["t"], 1), "actor": "M1", "event": "path_blocked", "xy": _r(a)})
                 st["xy"] = a
                 reached = False
                 break

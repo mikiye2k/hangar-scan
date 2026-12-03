@@ -81,7 +81,7 @@ python run.py --object data/b787_10.stl --out out/run1 --seed 1 --quality standa
 A local run writes 3 files to `out/run1/`:
 
 * `scan.ply` is the point cloud to submit.
-* `run_log.json` has the timeline, poses, rover path and any collisions.
+* `run_log.json` has the timeline, poses, planned and driven rover paths and any collisions.
 * `score.json` is how close the scan came to the real object. It's only for
   checking the work; the pipeline never reads it.
 
@@ -141,5 +141,6 @@ Rule 16 asks for this. `viewer/index.html` replays any run. It shows the Husky
 using Clearpath's official 3D models (BSD-3 license, from github.com/husky/husky),
 and the FARO built to its published dimensions with both moving parts: the head
 that turns and the spinning mirror. You also see the mounts, the wall targets,
-what each scanner is looking at while it scans, the rover's path, the battery
+what each scanner is looking at while it scans, the rover lidars' fields of view
+while it drives, the rover's planned path (dashed) and driven path, the battery
 levels and any collisions.

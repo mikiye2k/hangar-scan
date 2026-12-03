@@ -58,6 +58,8 @@
   <div><span class="sw" style="background:#ff4d6d"></span>Rover scanner M1 (FARO on Clearpath Husky A200)</div>
   <div><span class="sw" style="background:#f5f5f5"></span>Coded survey targets (fiducials)</div>
   <div><span class="sw" style="background:#f5b31a"></span>Scanner field of view while scanning</div>
+  <div><span class="sw" style="background:#5fd0c5"></span>Rover lidar fields of view while driving (Ouster 360 x 90 deg, SICK 275 deg / 3 m)</div>
+  <div><span class="sw" style="background:#7fd4ff"></span>Planned path (dashed) · driven path (solid red)</div>
   <div style="margin-top:8px">
     <label><input type="checkbox" id="tHangar" checked> Hangar</label>
     <label><input type="checkbox" id="tRoof" checked> Cut roof</label>
@@ -254,9 +256,19 @@ const ouster = new THREE.Mesh(new THREE.CylinderGeometry(0.0435, 0.0435, 0.074, 
 ouster.rotation.x = Math.PI / 2; ouster.position.set(0.30, 0, 0.50); rover.add(ouster);
 const ousterCap = new THREE.Mesh(new THREE.CylinderGeometry(0.0435, 0.0435, 0.012, 32), grey);
 ousterCap.rotation.x = Math.PI / 2; ousterCap.position.set(0.30, 0, 0.543); rover.add(ousterCap);
+// SICK nanoScan3 safety scanner on the front bumper: 106.6 W x 80 H x ~95 D mm housing (SICK datasheet) with its round optics cover
+const sickBody = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.1066, 0.080), yellow); sickBody.position.set(0.53, 0, 0.20); rover.add(sickBody);
+const sickWin = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.050, 32), black); sickWin.rotation.x = Math.PI / 2; sickWin.position.set(0.58, 0, 0.195); rover.add(sickWin);
+// lidar fields of view, shown while the rover drives (both lidars run all the time; drawn to 3 m so the scene stays readable)
+const lidarFov = []; {
+  const o = fovWedge([0, 360, -45, 45], 0x5fd0c5, 3.0); o.matrixAutoUpdate = true; o.position.set(0.30, 0, 0.50); rover.add(o); lidarFov.push(o);
+  const s = fovWedge([-137.5, 137.5, -0.6, 0.6], 0x5fd0c5, 3.0); s.matrixAutoUpdate = true; s.position.set(0.58, 0, 0.195); rover.add(s); lidarFov.push(s);
+}
 const roverLabel = label("M1", 0xff4d6d); roverLabel.position.z = 2.2; rover.add(roverLabel);
 const dk = log.dock || [-35, -31, 0]; rover.position.set(dk[0], dk[1], 0);
 const path = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xff4d6d })); scene.add(path);
+const planLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: 0x7fd4ff, dashSize: 0.6, gapSize: 0.4 })); scene.add(planLine);
+let plans = [], shownPlan = -2;
 
 // ---------- dynamic content, rebuilt / extended whenever the log grows ----------
 const fovs = [], stationMarks = [], colMarks = [], clouds = [];
@@ -291,6 +303,7 @@ async function applyLog(lg) {
     const c = new THREE.Points(g, new THREE.PointsMaterial({ color: SENSOR_COLOR(p.sensor), size: 0.06, sizeAttenuation: true }));
     c.frustumCulled = false; scene.add(c); clouds.push({ c, p });
   }
+  plans = lg.planned_paths || []; shownPlan = -2;
   // rover path
   traj = lg.rover_trajectory.length ? lg.rover_trajectory : [{ t: 0, x: dk[0], y: dk[1], yaw: 0 }];
   path.geometry.dispose(); path.geometry = new THREE.BufferGeometry().setFromPoints(traj.map(p => new THREE.Vector3(p.x, p.y, 0.03)));
@@ -310,18 +323,19 @@ function describe(e) {
   if (e.event === "localize_failed") return `${e.actor} could not see enough targets, left out`;
   if (e.event === "object_detected") return `Object detected`;
   if (e.event === "fine_scan") return `${e.actor} fine scan: ${(e.points / 1e6).toFixed(1)} M points`;
+  if (e.event === "path_blocked") return `M1 lidar: way blocked at (${e.xy[0].toFixed(1)}, ${e.xy[1].toFixed(1)}), replanning`;
   if (e.event === "station_scan") return `${e.station} scan at (${e.xy[0].toFixed(1)}, ${e.xy[1].toFixed(1)}), pose by ${e.localization}`;
   return e.event;
 }
 function roverAt(t) {
-  if (t <= traj[0].t) return { x: traj[0].x, y: traj[0].y, yaw: traj[0].yaw, d: 0 };
+  if (t <= traj[0].t) return { x: traj[0].x, y: traj[0].y, yaw: traj[0].yaw, d: 0, moving: false };
   for (let i = 1; i < traj.length; i++) if (t <= traj[i].t) {
     const a = traj[i - 1], b = traj[i], f = (t - a.t) / Math.max(1e-6, b.t - a.t);
     let dy = b.yaw - a.yaw; dy = ((dy + 540) % 360) - 180;
     const moving = Math.hypot(b.x - a.x, b.y - a.y) > 1e-3;
-    return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, yaw: moving ? b.yaw : a.yaw + dy * f, d: dist[i - 1] + (dist[i] - dist[i - 1]) * f };
+    return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, yaw: moving ? b.yaw : a.yaw + dy * f, d: dist[i - 1] + (dist[i] - dist[i - 1]) * f, moving };
   }
-  const l = traj[traj.length - 1]; return { x: l.x, y: l.y, yaw: l.yaw, d: dist[dist.length - 1] };
+  const l = traj[traj.length - 1]; return { x: l.x, y: l.y, yaw: l.yaw, d: dist[dist.length - 1], moving: false };
 }
 
 // ---------- controls ----------
@@ -353,6 +367,14 @@ function update() {
   const r = roverAt(t);
   rover.position.set(r.x, r.y, 0); rover.rotation.set(0, 0, r.yaw * Math.PI / 180);
   wheels.forEach(w => w.rotation.y = r.d / 0.1651);
+  lidarFov.forEach(m => m.visible = r.moving && tFov.checked);
+  let kp = -1; for (let i = 0; i < plans.length; i++) if (plans[i].t <= t) kp = i;
+  if (kp !== shownPlan) {
+    shownPlan = kp; planLine.geometry.dispose();
+    planLine.geometry = new THREE.BufferGeometry().setFromPoints(kp < 0 ? [] : plans[kp].path.map(q => new THREE.Vector3(q[0], q[1], 0.06)));
+    planLine.computeLineDistances();
+  }
+  planLine.visible = kp >= 0 && tPathEl.checked;
   if (follow) controls.target.set(r.x, r.y, 1);
   for (const f of Object.values(fixed)) f.obj.userData.mirror.rotation.y = 0;
   roverFaro.userData.mirror.rotation.y = 0;

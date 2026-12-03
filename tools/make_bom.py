@@ -255,13 +255,15 @@ def writeup():
         "of the 787 around the nose gear keeps a gap of about 6 % of the nose area. Coverage within 3 mm depends mostly on "
         "point density; the quick setting gives smaller files but less coverage at 3 mm. The FARO model in the 3-D view is "
         "built to the published dimensions of the scanner and moves on its two real axes (head azimuth and mirror); the Husky "
-        "uses Clearpath's official meshes.", body))
+        "uses Clearpath's official meshes. The Ouster and the SICK are drawn to their published sizes, and their fields of "
+        "view show while the rover drives. Each planned path shows as a dashed line before the rover drives it. No part "
+        "of the system touches the object by plan; any contact is logged as a collision.", body))
     s.append(Paragraph("Where to find each item", h2))
     s.append(plain_table([["Item", "Where"],
                           ["Shareable link", f"{LINK}: upload an STL, live or background mode, download the PLY and the run report"],
                           ["Sensor configuration file", "config/hardware.json in the repository"],
                           ["Local run", "README.md: pip install -r requirements.txt, then python run.py --object &lt;object.stl&gt; --out out/run1"],
-                          ["3-D simulation (rule 16)", "viewer/index.html: models, joints, rover path, fields of view, targets, collisions, battery"]],
+                          ["3-D simulation (rule 16)", "viewer/index.html: models, joints, planned and driven paths, fields of view, targets, collisions, battery"]],
                          [55 * mm, 195 * mm]))
     return s
 

@@ -130,7 +130,7 @@ SECTIONS = [
          'https://zoro.com/8020-extrusion-15s-72-in-l-15-in-w-3-in-h-1530-72/i/G2654513',
          '80/20 1530 aluminium extrusion, cut to about 0.4 m, with a top plate and the FARO quick-mount adapter, on the '
          'Husky top plate. The extrusion costs about $1.50 to $1.90 per inch (Zoro lists a 72 in bar at $115.99; Steiner '
-         'Electric a 97 in bar at $144.53). The plates, brackets and adapter make up the rest (engineer judgement).'),
+         'Electric a 97 in bar at $144.53). The plates, brackets and adapter make up the rest (my estimate).'),
     ]),
     ('COMPUTE AND NETWORKING', [
         ('Processing workstation',
@@ -173,7 +173,7 @@ SECTIONS = [
          'https://www.homedepot.com/p/Micro-Connectors-Inc-Micro-Connectors-1000-ft-Blue-Solid-Shielded-STP-CAT6-Outdoor-UV-Resistant-Bulk-Ethernet-Cable-TR4-560BL-OUT/307835315',
          'About 600 m of cable along the catwalks and up to the roof hangers, so two 1000 ft boxes. Home Depot lists '
          'shielded outdoor Cat6 at $250.87 to $468.62 per box. Basis: two boxes at $323.99 plus about $150 for shielded '
-         'connectors and patch panel parts (engineer judgement).'),
+         'connectors and patch panel parts (my estimate).'),
         ('Hangar Wi-Fi access point',
          'Moxa',
          'AWK-3131A-US',
@@ -205,15 +205,15 @@ SECTIONS = [
          'Wireless E-Stop',
          1,
          1320,
-         350,
+         22,
          3000,
          'quote required',
          'store.eddyfi.com',
          'https://store.eddyfi.com/optional-remote-emergency-stop-probottm.html',
          'Lets the crew stop the rover from anywhere in the hangar. The Husky also has an e-stop button on its body. FORT '
          'sells its Wireless E-Stop on quote (Clearpath stocks it as a kit). Basis: the closest priced remote e-stop for a '
-         "mobile robot, Eddyfi's optional remote e-stop for the Probot, $1,320. Low: a wired e-stop kit, $350. High: a SIL 3 "
-         'handheld with a vehicle safety controller (engineer judgement).'),
+         "mobile robot, Eddyfi's optional remote e-stop for the Probot, $1,320. Low: a wired e-stop control station at the dock, from $22 (AutomationDirect). High: a SIL 3 "
+         'handheld with a vehicle safety controller (my estimate).'),
         ('Registration targets',
          'Printed in house',
          'Coded checkerboard targets printed on 24 x 24 in aluminium composite, 160 pieces',
@@ -227,7 +227,7 @@ SECTIONS = [
          'On the four inner walls at 2, 9, 15 and 18.5 m, one every 8 m. Every scanner fits its pose to the targets it sees. '
          'Targets are not sensors (FAQ). Easysigns lists aluminium composite signs from $8.27 per square foot, so a 24 x 24 '
          'in panel is about $33 and 160 panels are $5,280. Low: 4OVER4 starts at $29 per panel. High: $45 per panel for a '
-         'matte, non-reflective print (engineer judgement).'),
+         'matte, non-reflective print (my estimate).'),
         ('Target survey',
          'Survey contractor',
          'Total-station survey of the 160 target centres, 1 day',
@@ -256,7 +256,7 @@ SECTIONS = [
          'https://www.crescentelectric.com/product/123028/p1000-10gr-deep-solid-strut-channel-10-ft-x-1-58-inch-x-1-58-inch-green-steel-12-gauge',
          'Hangs a scanner upside down 3.5 m below the ridge and above the crane, so its blind cone points at the roof. Two '
          '10 ft P1000 channels are $50 (Crescent Electric, $4.99 per foot) to $114 (Elliott Electric) each. The beam clamps, '
-         'bracing and the machined inverted mount make up most of the cost (engineer judgement). A structural engineer must '
+         'bracing and the machined inverted mount make up most of the cost (my estimate). A structural engineer must '
          'check the roof attachment.'),
         ('Catwalk bracket',
          'Custom fabrication',
@@ -269,7 +269,7 @@ SECTIONS = [
          'crescentelectric.com',
          'https://www.crescentelectric.com/product/123028/p1000-10gr-deep-solid-strut-channel-10-ft-x-1-58-inch-x-1-58-inch-green-steel-12-gauge',
          'Holds the scanner 0.5 m inside the guardrail and above it, so the rail does not block the view down. One 10 ft '
-         'P1000 channel ($50 to $114), post clamps and fittings, and a FARO mounting plate (engineer judgement for the '
+         'P1000 channel ($50 to $114), post clamps and fittings, and a FARO mounting plate (my estimate for the '
          'fittings and plate).'),
         ('Installation',
          'Installer',

@@ -121,21 +121,20 @@ def plain_table(rows, widths):
 def assumptions():
     s = [Paragraph("Assumptions and exclusions", h2), Paragraph("Scope", h2)]
     s.append(Paragraph(
-        "The hangar, its catwalks, the overhead crane and the facility power outlets are already in the hangar, and the BOM "
-        "does not include their price. The BOM includes only the parts that the system adds: the scanners, the rover and its "
-        "dock, the mounts, the targets and their survey, and the network. The total does not include integration labour "
-        "(software, commissioning, training). As an approximate value, 300 to 600 hours of engineer time at an assumed "
-        "average rate of $150 per hour adds $45,000 to $90,000.", body))
+        "Only new equipment is priced: the scanners, the rover and its dock, the mounts, the targets and their survey, and "
+        "the network. The building itself (walls, catwalks, crane, power outlets) is treated as existing site infrastructure. "
+        "Engineering time is not in the total. My rough budget for software integration, commissioning and operator training "
+        "is 300 to 600 hours, which at $150 per hour is another $45,000 to $90,000.", body))
     s.append(Paragraph("Prices and ranges", h2))
     s.append(Paragraph(
-        "Where there are two or more prices for a line, they set the low and high values. Lines with the label "
-        "<i>estimate</i> or <i>quote required</i> have no public price; their notes give the basis. The BOM gives the price "
-        "of fabricated parts as materials plus outside fabrication, with no in-house labour. The FARO scanners are 88% of "
-        "the value. Their price comes from reseller listings, and FARO sells on quote, so a quote from an authorized "
-        "reseller is the first thing to get. Secondhand Focus units would lower the total.", body))
+        "The point estimate is the price I would budget; the range runs from the cheapest credible listing I found to the "
+        "highest. A line marked <i>estimate</i> or <i>quote required</i> could not be priced from one public listing, so its "
+        "note shows how I got the number. Custom brackets and hangers are priced as bought material plus shop fabrication. "
+        "The FARO scanners are 88% of the total and FARO sells on quote, so a reseller quote is the first call I would make; "
+        "secondhand Focus units are the main way to bring the total down.", body))
     s.append(Paragraph("Technical assumptions", h2))
     s.append(Paragraph(
-        "Examine each assumption before you buy the hardware. First, the fine scans use a limited scan area (a window around "
+        "These are the points I would check with the vendors and the site before ordering. First, the fine scans use a limited scan area (a window around "
         "the object). The Focus supports a horizontal and vertical scan area in its settings; confirm the step sizes we use "
         "with FARO. Second, the scan time uses 976,000 points per second, about half the datasheet maximum of 2 million, plus "
         "20 s per scan for start-up. Measure the real time per scan at the chosen quality setting. Third, the roof hangers and "
@@ -162,21 +161,22 @@ def assumptions():
 def writeup():
     s = [PageBreak(), Paragraph("System write-up", h1), Paragraph("Architecture", h2)]
     s.append(Paragraph(
-        "This write-up describes the submitted system. It has two scan systems that use one coordinate frame, the frame of "
-        "the hangar. The fixed system is thirteen FARO Focus Premium terrestrial laser scanners: three hang upside down from "
+        "The system scans the object from above and from the sides with fixed instruments, and from below with one mobile "
+        "instrument, and puts every point in the hangar's own coordinate frame. The fixed part is thirteen FARO Focus Premium terrestrial laser scanners: three hang upside down from "
         "the roof at 27.5 m (R1 to R3), six stand on brackets at the 12 m catwalks along the long walls (N1 to N3, S1 to S3) "
         "and four at the 6 m catwalks on the short walls (E1, E2, W1, W2). The rover system is a Clearpath Husky A200 that "
         "carries a fourteenth Focus Premium at 0.90 m and a SICK TiM571 2-D lidar. 160 coded checkerboard targets on the "
         "walls, surveyed once with a total station, tie every scan to the hangar frame.", body))
     s.append(Paragraph(
-        "The software is a simulation in Python with Open3D ray casting. It has a strict boundary between a truth side and a "
-        "pipeline side. Only the truth side (<font face='Courier'>hangarscan/truth</font>) opens the object STL. On the truth "
-        "side, one module casts the sensor rays against the hangar and object meshes from the true poses and adds the "
-        "instrument errors; a second module audits collisions during the run and coverage after it. The pipeline side "
-        "(<font face='Courier'>hangarscan/pipeline</font>) has the modules for detection, localization, planning, registration "
-        "and the point cloud. It never reads the object STL or a true pose. It receives only what real hardware gives: points "
-        "and target centres in the sensor frame. The executor is the only module that imports both sides. The object is placed "
-        "as in the uploaded STL, as in GMR's sample run.", body))
+        "The simulation is written in Python on Open3D. I split the code into two packages so the autonomy cannot cheat: a "
+        "simulator package that plays the real world, and an autonomy package that only gets what real instruments would "
+        "report. Only the simulator (<font face='Courier'>hangarscan/truth</font>) opens the object STL. In the simulator, "
+        "one module casts the sensor rays against the hangar and object meshes from the true poses and adds the "
+        "instrument errors; a second module watches for collisions during the run and scores coverage afterwards. The autonomy "
+        "(<font face='Courier'>hangarscan/pipeline</font>) detects the object, localizes each scanner, plans the rover and "
+        "stitches the cloud, and it never sees the object STL or a true pose: only points and target centres in each "
+        "sensor's own frame. A small executor module wires the two together and passes nothing else across. The object stays "
+        "exactly where the uploaded STL places it in the hangar.", body))
     s.append(Paragraph("Scan strategy", h2))
     s.append(Paragraph(
         "The fixed scanners start together. Each one measures the targets it can see, fits its pose, and makes a fast full-dome "
@@ -214,6 +214,16 @@ def writeup():
         "points within 0.4 m of the detected object. After the run it merges all scans on a 2 mm voxel grid; points in one voxel "
         "are averaged. All scans use the same surveyed targets, so the scans from the roof, the catwalks and the rover align "
         "without a joint adjustment. The output is one binary PLY in the hangar frame with a sensor tag on each point.", body))
+    s.append(Paragraph("Commissioning on site", h2))
+    s.append(Paragraph(
+        "From deploying robots at customer sites, I would bring this up in four steps. (1) Site walk: confirm the mount points "
+        "on the catwalk rails and the roof steel, the outlet locations, Wi-Fi coverage at floor level and a clear dock spot "
+        "for the rover, and agree lift access and work rules with the facility. (2) Install and survey: mount the scanners, "
+        "hang the targets, and have the survey crew shoot every target centre; keep the survey file under version control. "
+        "(3) Day-one checks: every scanner must localize from the targets and agree with the survey within 2 mm, and a known "
+        "reference object (a calibrated box or sphere) is scanned and measured before any customer part. (4) Acceptance run on "
+        "a customer part with the customer present, reviewing the coverage and the collision log together. Step 3 is repeated "
+        "after any bump to a mount or any change to the walls.", body))
     s.append(Paragraph("Results", h2))
     s.append(Paragraph(
         "On the Boeing 787-10 as placed in GMR's STL, at standard density, the run took 24.4 min of simulated time and made "

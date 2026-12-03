@@ -84,7 +84,7 @@ A local run writes three files to `out/run1/`:
 Local runs have three quality levels: `quick` (15 mm point spacing), `standard` (8 mm)
 and `high` (5 mm, needs a big machine).
 
-## Results on the 787-10
+## Test results
 
 Boeing 787-10 left where the STL puts it, seed 1, standard quality.
 

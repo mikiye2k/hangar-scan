@@ -42,11 +42,11 @@ SECTIONS = [
          'estimate',
          'ebay.com',
          'https://www.ebay.de/itm/186400874965',
-         'The fixed units run from outlets on the catwalks and the roof, so they do not stop for a battery change. FARO does '
-         'not list a price for a continuous-power supply for the Focus. Low: an original FARO power supply for the Focus '
-         'charger base sells used on eBay for about $24. A Focus battery charger sells for $251 on eBay. The line uses $250 per '
-         'unit until FARO confirms the part. FARO warns that a third-party supply can void the warranty, so buy the FARO '
-         'part.'),
+         'The fixed units run from outlets on the catwalks and the roof, so they never stop for a battery change. FARO '
+         'lists no price for a continuous-power supply for the Focus. The budget figure of $250 per unit follows the Focus'
+         ' battery charger, which sells for $251 on eBay, and stays in place until FARO confirms the part. The lowest '
+         'price seen is $24 for a used original FARO power supply for the charger base, also on eBay. The $400 high end is'
+         ' an allowance. FARO warns that a third-party supply can void the warranty, so the BOM assumes the FARO part.'),
     ]),
     ('ROVER SYSTEM', [
         ('Mobile platform',
@@ -59,14 +59,16 @@ SECTIONS = [
          'secondhand',
          'ebay.com',
          'https://www.ebay.com/itm/186866853684',
-         '<b>Justification:</b> The rover carries a fourteenth Focus Premium under the object, where the fixed units cannot '
-         'see: the bottom of the fuselage, the undersides of the wings and tail, and the lowest parts of the sides. The Husky is 0.39 m high and '
-         'has a rated payload of 75 kg, so the scanner, mast and lidar are well inside its limits, and the scanner head at '
-         '0.90 m fits under the wings. Run time is 3 h nominal on the stock lead-acid battery. In the 787 run the rover made '
-         '20 stations and used about 10 % of its battery. A new Husky costs more, and the A200 matches the official '
-         'Clearpath meshes that the simulation shows.<br/><br/><b>Price:</b> Clearpath no longer sells the A200 new. Basis: '
-         'a used A200 sold on eBay for $14,888 (best offer accepted). Low: a used A200 from a university lab, listed on eBay '
-         'at $10,500 or best offer. High: $19,000 to $24,000 for a new Husky (robozaps.com).'),
+         '<b>Justification:</b> The rover carries a fourteenth Focus Premium under the object, where the fixed units '
+         'cannot see: the bottom of the fuselage, the undersides of the wings and tail, and the lowest parts of the sides.'
+         ' The Husky is 0.39 m high and has a rated payload of 75 kg, so the scanner, mast and lidar are well inside its '
+         'limits, and the scanner head at 0.90 m fits under the wings. Run time is 3 h nominal on the stock lead-acid '
+         'battery. In the 787 run the rover made 20 stations and used about 10 % of its battery. A new Husky costs more, '
+         'and the A200 matches the official Clearpath meshes that the simulation shows.<br/><br/><b>Price:</b> Clearpath '
+         'no longer sells the A200 new, so the price comes from the used market. The budget figure is a used A200 that '
+         'sold on eBay for $14,888 with a best offer accepted. A used unit from a university lab is listed on eBay at '
+         '$10,500 or best offer, which sets the low end. A new Husky costs $19,000 to $24,000 (robozaps.com), so $24,000 '
+         'is the high end.'),
         ('Terrestrial laser scanner on the rover',
          'FARO',
          'Focus Premium 150 with SCENE and power block',
@@ -77,8 +79,8 @@ SECTIONS = [
          'reseller list',
          'surveyingepic.com',
          'https://surveyingepic.com/terrestrial-3d-scanner/faro-focus-premium-150-scanner',
-         'The same model as the fixed units, so all scans have one noise model and the same target procedure. It runs on its '
-         'own battery, about 4 h typical (FARO brochure). Price basis as above.'),
+         'The same model as the fixed units, so all scans have one noise model and the same target procedure. It runs on '
+         'its own battery, about 4 h typical (FARO brochure). The price follows the fixed scanner line above.'),
         ('Spare scanner battery',
          'FARO compatible',
          'Power Block replacement, 14.4 V 6750 mAh (ACCS-PWR-0014)',
@@ -89,8 +91,9 @@ SECTIONS = [
          'distributor',
          'batteryweb.com',
          'https://batteryweb.com/collections/survey-test-equipment/products/faro-3d-laser-scanner-replacement-battery-144v-6750mah-li-ion',
-         'Swap in for a long mission instead of waiting at the dock. Batteryweb lists it from $542.99 (regular price '
-         '$667.99). A FARO original costs more; confirm the fit with the Focus Premium before you buy.'),
+         'Swap in for a long mission instead of waiting at the dock. Batteryweb sells it for $542.99, down from a regular '
+         'price of $667.99, which sets the high end. A FARO original costs more; confirm the fit with the Focus Premium '
+         'before buying.'),
         ('Rover 3-D navigation lidar',
          'Ouster',
          'OS0-32 (32 beams, 90 deg vertical)',
@@ -101,16 +104,17 @@ SECTIONS = [
          'manufacturer',
          'businesswire.com (Ouster)',
          'https://www.businesswire.com/news/home/20200106005289/en/Ouster-Releases-New-Ultra-Wide-View-OS0-Lidar',
-         '<b>Justification:</b> Without a lidar, the rover drives on wheel odometry between stations. In the simulation, 2 % '
-         'odometry drift on a 70 m drive put the rover up to about 1 m off its path, and it hit a low part 7 times in the '
-         'corner test. A 2-D lidar was tried first, but it sees one slice at its mounting height, and the rover with '
+         '<b>Justification:</b> Without a lidar, the rover drives on wheel odometry between stations. In the simulation, 2'
+         ' % odometry drift on a 70 m drive put the rover up to about 1 m off its path, and it hit a low part 7 times in '
+         'the corner test. A 2-D lidar was tried first, but it sees one slice at its mounting height, and the rover with '
          'its scanner mast is 1.05 m tall, so a wing or an engine hanging between 0.5 and 1.1 m would be missed. The OS0 '
-         'sees 90 deg vertically, so it covers the whole height of the rover. It localizes the rover against the hangar map '
-         'to a few centimetres, looks ahead before each leg, and stops to replan if the way is blocked. Clearpath lists the '
-         'Ouster OS0, OS1 and OS2 as supported 3-D lidar accessories and installs the ROS driver when it ships one on a '
-         'robot. Range 0.3 to 45 m (15 m at 10 % reflectivity), 360 x 90 deg, 17 W. It is not a certified safety scanner; '
-         'the rover runs alone in a closed hangar.<br/><br/><b>Price:</b> Ouster launched the OS0-32 at $6,000. Low: a new '
-         'unit on eBay at $2,171.89. High: an allowance for a current reseller price with mount and cable.'),
+         'sees 90 deg vertically, so it covers the whole height of the rover. It localizes the rover against the hangar '
+         'map to a few centimetres, looks ahead before each leg, and stops to replan if the way is blocked. Clearpath '
+         'lists the Ouster OS0, OS1 and OS2 as supported 3-D lidar accessories and installs the ROS driver when it ships '
+         'one on a robot. Range 0.3 to 45 m (15 m at 10 % reflectivity), 360 x 90 deg, 17 W. It is not a certified safety '
+         'scanner; the rover runs alone in a closed hangar.<br/><br/><b>Price:</b> Ouster launched the OS0-32 at $6,000, '
+         'and that is the budget figure. A new unit is listed on eBay at $2,171.89, which sets the low end. The $7,500 '
+         'high end is an allowance for a current reseller price with the mount and cable.'),
         ('Autonomous charging',
          'Clearpath Robotics / WiBotic',
          'Husky UGV Wireless Charging Kit',
@@ -122,9 +126,10 @@ SECTIONS = [
          'maverickdrone.com',
          'https://www.maverickdrone.com/products/charging-dock-s10-pro',
          'The rover charges at its dock with nobody there, so a run stays fully autonomous. The kit has a WiBotic '
-         "transmitter in a weatherproof station, a receiver and mounts for the Husky, 300 W maximum. Clearpath's store shows "
-         'no price. Basis: the closest priced autonomous charging dock for a field robot, the Deep Robotics Lynx dock, '
-         '$4,800. Low: Hello Robot Stretch dock, $995. Ask Clearpath for a quote.'),
+         "transmitter in a weatherproof station, a receiver and mounts for the Husky, 300 W maximum. Clearpath's store "
+         'shows no price for it. The budget figure of $4,800 comes from the closest autonomous charging dock with a public'
+         ' price, the Deep Robotics Lynx dock. The Hello Robot Stretch dock at $995 sets the low end, and $8,000 is an '
+         'allowance at the high end. Clearpath should quote the real kit.'),
         ('Scanner mast',
          'Custom fabrication',
          'Aluminium extrusion mast and FARO mounting plate',
@@ -136,8 +141,9 @@ SECTIONS = [
          'zoro.com',
          'https://zoro.com/8020-extrusion-15s-72-in-l-15-in-w-3-in-h-1530-72/i/G2654513',
          '80/20 1530 aluminium extrusion, cut to about 0.4 m, with a top plate and the FARO quick-mount adapter, on the '
-         'Husky top plate. The extrusion costs about $1.50 to $1.90 per inch (Zoro lists a 72 in bar at $115.99; Steiner '
-         'Electric a 97 in bar at $144.53). The plates, brackets and adapter make up the rest (estimate).'),
+         'Husky top plate. The extrusion costs about $1.50 to $1.90 per inch: Zoro lists a 72 in bar at $115.99 and '
+         'Steiner Electric a 97 in bar at $144.53. The plates, brackets and adapter make up the rest of the $250, which is'
+         ' an estimate.'),
     ]),
     ('COMPUTE AND NETWORKING', [
         ('Processing workstation',
@@ -151,9 +157,10 @@ SECTIONS = [
          'dell.com',
          'https://dell.com/en-us/shop/desktop-computers/precision-3680-tower-workstation/spd/precision-t3680-workstation/s001dpt3680mtus_vp',
          'Runs registration, merging and the output. A 787 scan at standard density has about 100 million points, so the '
-         'merge needs the 128 GB. Basis: Dell lists the Precision 3680 from $1,129; a 128 GB (2 x 64 GB) DDR5 kit is '
-         '$1,494.99 at Newegg (Corsair Vengeance) and a 4 TB WD_BLACK SN850X is $619.99 at Newegg. High: a faster CPU and a '
-         '$2,216.99 memory kit. Memory prices are volatile at the time of writing.'),
+         'merge needs the 128 GB. The $3,250 is built from parts: Dell lists the Precision 3680 from $1,129, a 128 GB (2 x'
+         ' 64 GB) DDR5 kit is $1,494.99 at Newegg (Corsair Vengeance), and a 4 TB WD_BLACK SN850X is $619.99 at Newegg. A '
+         'faster CPU and a $2,216.99 memory kit bring it to $4,500. Memory prices are changing quickly at the time of '
+         'writing.'),
         ('Industrial Ethernet switch',
          'Linovision',
          'POE-SW716GM-10G, 16-port gigabit, 4 x 10G SFP+, DIN rail, L3 managed',
@@ -165,9 +172,9 @@ SECTIONS = [
          'linovision.com',
          'https://global.linovision.com/products/poe-sw716gm-10g',
          'Connects the 13 fixed scanners and the workstation; the 10G uplink carries the scan data to the workstation. '
-         'Linovision lists it at $649 (earlier listing) and $599 (back-order). High: the EU store price of EUR 749.99 with '
-         'duties, about $820. A non-PoE version or a Moxa / Kyland switch with the same ports is also suitable; those are '
-         'sold on quote.'),
+         'Linovision lists it at $649, and a back-order listing shows $599. The EU store sells it for EUR 749.99, about '
+         '$820 with duties, which sets the high end. A non-PoE version or a Moxa or Kyland switch with the same ports '
+         'would also work, but those are sold on quote.'),
         ('Network cabling',
          'Various',
          'Shielded outdoor Cat6, two 1000 ft boxes, with connectors',
@@ -178,9 +185,9 @@ SECTIONS = [
          'distributor',
          'homedepot.com',
          'https://www.homedepot.com/p/Micro-Connectors-Inc-Micro-Connectors-1000-ft-Blue-Solid-Shielded-STP-CAT6-Outdoor-UV-Resistant-Bulk-Ethernet-Cable-TR4-560BL-OUT/307835315',
-         'About 600 m of cable along the catwalks and up to the roof hangers, so two 1000 ft boxes. Home Depot lists '
-         'shielded outdoor Cat6 at $250.87 to $468.62 per box. Basis: two boxes at $323.99 plus about $150 for shielded '
-         'connectors and patch panel parts (estimate).'),
+         'About 600 m of cable runs along the catwalks and up to the roof hangers, so the job needs two 1000 ft boxes. '
+         'Home Depot lists shielded outdoor Cat6 at $250.87 to $468.62 per box. The $800 is two boxes at $323.99 plus '
+         'about $150 for shielded connectors and patch panel parts, which is an estimate.'),
         ('Hangar Wi-Fi access point',
          'Moxa',
          'AWK-3131A-US',
@@ -191,8 +198,9 @@ SECTIONS = [
          'distributor',
          'digikey.com',
          'https://www.digikey.com/en/products/detail/icomtech-inc/AWK-3131A-US/15198169',
-         'Mounted high on a wall so the rover has a clear signal anywhere on the floor. DigiKey lists it at $1,411 (Newegg $1,410). Low: '
-         'Industrial Networking, $1,209.31. High: the -40 to 75 deg C version (-T), $1,478.18.'),
+         'Mounted high on a wall so the rover has a clear signal anywhere on the floor. DigiKey lists it at $1,411, and '
+         'Newegg at $1,410. Industrial Networking has it for $1,209.31. The wide-temperature version (-T, -40 to 75 deg C)'
+         ' costs $1,478.18 and sets the high end.'),
         ('Rover Wi-Fi client',
          'Moxa',
          'AWK-1137C-US',
@@ -203,8 +211,8 @@ SECTIONS = [
          'distributor',
          'zoro.com',
          'https://zoro.com/moxa-80211n-wireless-client-us-band-0-to-60c-awk-1137c-us/i/G4842637',
-         'Links the rover and its scanner to the hangar network. Zoro lists the AWK-1137C-US at $662.99 (Zoro # G4842637). '
-         'High: allowance for the wide-temperature -T version and antennas.'),
+         'Links the rover and its scanner to the hangar network. Zoro lists the AWK-1137C-US at $662.99 (Zoro # G4842637).'
+         ' The $800 high end is an allowance for the wide-temperature -T version and antennas.'),
     ]),
     ('SAFETY AND CALIBRATION', [
         ('Wireless emergency stop',
@@ -218,9 +226,10 @@ SECTIONS = [
          'store.eddyfi.com',
          'https://store.eddyfi.com/optional-remote-emergency-stop-probottm.html',
          'Lets the crew stop the rover from anywhere in the hangar. The Husky also has an e-stop button on its body. FORT '
-         'sells its Wireless E-Stop on quote (Clearpath stocks it as a kit). Basis: the closest priced remote e-stop for a '
-         "mobile robot, Eddyfi's optional remote e-stop for the Probot, $1,320. Low: a wired e-stop control station at the dock, from $22 (AutomationDirect). High: a SIL 3 "
-         'handheld with a vehicle safety controller (estimate).'),
+         'sells its Wireless E-Stop on quote, and Clearpath stocks it as a kit. The budget figure of $1,320 comes from the'
+         " closest remote e-stop for a mobile robot with a public price, the optional remote e-stop for Eddyfi's Probot. A"
+         ' wired e-stop station at the dock costs from $22 at AutomationDirect, which sets the low end. A SIL 3 handheld '
+         'with a vehicle safety controller would cost about $3,000, an estimate.'),
         ('Registration targets',
          'Printed in house',
          'Coded checkerboard targets printed on 24 x 24 in aluminium composite, 160 pieces',
@@ -231,10 +240,10 @@ SECTIONS = [
          'list',
          'easysigns.com',
          'https://www.easysigns.com/products/details/aluminum-composite-panel-signs',
-         'On the four inner walls at 2, 9, 15 and 18.5 m, one every 8 m. Every scanner fits its pose to the targets it sees. '
-         'Targets are not sensors (FAQ). Easysigns lists aluminium composite signs from $8.27 per square foot, so a 24 x 24 '
-         'in panel is about $33 and 160 panels are $5,280. Low: 4OVER4 starts at $29 per panel. High: $45 per panel for a '
-         'matte, non-reflective print (estimate).'),
+         'On the four inner walls at 2, 9, 15 and 18.5 m, one every 8 m. Every scanner fits its pose to the targets it '
+         'sees. Targets are not sensors (FAQ). Easysigns sells aluminium composite signs from $8.27 per square foot, so a '
+         '24 x 24 in panel is about $33 and 160 panels come to $5,280. 4OVER4 starts at $29 per panel. A matte, '
+         'non-reflective print would be about $45 per panel, an estimate.'),
         ('Target survey',
          'Survey contractor',
          'Total-station survey of the 160 target centres, 1 day',
@@ -245,10 +254,11 @@ SECTIONS = [
          'estimate',
          'contractor cost guide',
          'https://partner.kurlon.com/news/cost-to-hire-a-surveyor-2026-8211-adnan-painting-and-remodeling.html',
-         'Gives the target coordinates that the pipeline uses; the simulation assumes 0.7 mm survey error. One day for a '
-         'two-person crew with a total station. Basis: a contractor cost guide gives $60 to $180 per hour per crew member '
-         'and $150 to $400 for the total station. 2 people x 9 h x $120 plus $275 is about $2,500. The source is weak; get a '
-         'quote from a local survey firm. Do the survey again if a wall panel is replaced.'),
+         'Gives the target coordinates that the pipeline uses; the simulation assumes 0.7 mm survey error. The job takes '
+         'one day for a two-person crew with a total station. A contractor cost guide gives $60 to $180 per hour per crew '
+         'member and $150 to $400 for the total station, so 2 people x 9 h x $120 plus $275 comes to about $2,500. That '
+         'guide is a weak source, so a local survey firm should quote it. The survey must be repeated if a wall panel is '
+         'replaced.'),
     ]),
     ('INTEGRATION AND FABRICATION', [
         ('Roof hanger',
@@ -261,10 +271,10 @@ SECTIONS = [
          'estimate',
          'crescentelectric.com',
          'https://www.crescentelectric.com/product/123028/p1000-10gr-deep-solid-strut-channel-10-ft-x-1-58-inch-x-1-58-inch-green-steel-12-gauge',
-         'Hangs a scanner upside down 3.5 m below the ridge and above the crane, so its blind cone points at the roof. Two '
-         '10 ft P1000 channels are $50 (Crescent Electric, $4.99 per foot) to $114 (Elliott Electric) each. The beam clamps, '
-         'bracing and the machined inverted mount make up most of the cost (estimate). A structural engineer must '
-         'check the roof attachment.'),
+         'Hangs a scanner upside down 3.5 m below the ridge and above the crane, so its blind cone points at the roof. It '
+         'uses two 10 ft P1000 channels, which cost $50 each at Crescent Electric ($4.99 per foot) and $114 at Elliott '
+         'Electric. The beam clamps, bracing and the machined inverted mount make up most of the $1,000, which is an '
+         'estimate. A structural engineer must check the roof attachment.'),
         ('Catwalk bracket',
          'Custom fabrication',
          'Unistrut P1000 cantilever clamped to the guardrail posts',
@@ -275,9 +285,9 @@ SECTIONS = [
          'estimate',
          'crescentelectric.com',
          'https://www.crescentelectric.com/product/123028/p1000-10gr-deep-solid-strut-channel-10-ft-x-1-58-inch-x-1-58-inch-green-steel-12-gauge',
-         'Holds the scanner 0.5 m inside the guardrail and above it, so the rail does not block the view down. One 10 ft '
-         'P1000 channel ($50 to $114), post clamps and fittings, and a FARO mounting plate (estimate for the '
-         'fittings and plate).'),
+         'Holds the scanner 0.5 m inside the guardrail and above it, so the rail does not block the view down. It uses one'
+         ' 10 ft P1000 channel ($50 to $114), post clamps and fittings, and a FARO mounting plate. The fittings and plate '
+         'are estimated.'),
         ('Installation',
          'Installer',
          '100 ft boom lift for 1 week and two technicians for 3 days',
@@ -288,10 +298,10 @@ SECTIONS = [
          'estimate',
          'dozr.com',
          'https://dozr.com/blog/boom-lift-rental-cost',
-         'The roof scanners are at 27.5 m and the highest targets at 18.5 m, so a scissor lift is too short; this needs a '
-         '100 ft boom lift. Rental guides give $2,600 to $4,800 per week for the 100 to 125 ft class, plus $50 to $400 for '
-         'delivery. Labour: 2 technicians x 3 days x 8 h = 48 h at $60 to $150 per hour billed (commercial electricians earn '
-         '$21 to $50 per hour, Housecall Pro). Basis: $3,700 lift, $200 delivery, 48 h at $100. Replace it with quotes from '
-         'a rental company and an installer.'),
+         'The roof scanners are at 27.5 m and the highest targets at 18.5 m, so a scissor lift is too short and the job '
+         'needs a 100 ft boom lift. Rental guides give $2,600 to $4,800 per week for the 100 to 125 ft class, plus $50 to '
+         '$400 for delivery. Labour is 2 technicians x 3 days x 8 h = 48 h, billed at $60 to $150 per hour (commercial '
+         'electricians earn $21 to $50 per hour, Housecall Pro). The $8,700 is a $3,700 lift, $200 delivery and 48 h at '
+         '$100. Quotes from a rental company and an installer should replace it.'),
     ]),
 ]

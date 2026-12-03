@@ -356,8 +356,7 @@ SECTIONS = [
          'estimate',
          'crescentelectric.com',
          'https://www.crescentelectric.com/product/123028/p1000-10gr-deep-solid-strut-channel-10-ft-x-1-58-inch-x-1-58-inch-green-steel-12-gauge',
-         'Estimate for a custom part: the channel prices are real, and the rest is engineering judgement. A steel '
-         'fabricator should quote it before ordering. It hangs a scanner upside down 3.5 m below the ridge and above the '
+         'Estimate for a custom part: the channel prices are real, and the rest is engineering judgement. A vendor quote is needed before ordering. It hangs a scanner upside down 3.5 m below the ridge and above the '
          'crane, so its blind cone points at the roof. The two 10 ft P1000 channels cost $50 each at Crescent Electric '
          '($4.99 per foot) and $114 at Elliott Electric. The beam clamps, bracing and the machined inverted mount make up '
          'most of the $1,000. A structural engineer must sign off the roof attachment.'),
@@ -371,8 +370,7 @@ SECTIONS = [
          'estimate',
          'crescentelectric.com',
          'https://www.crescentelectric.com/product/123028/p1000-10gr-deep-solid-strut-channel-10-ft-x-1-58-inch-x-1-58-inch-green-steel-12-gauge',
-         'Estimate for a custom part: the channel price is real, and the fittings and plate are engineering judgement. A '
-         'fabricator should quote it before ordering. It holds the scanner 0.5 m inside the guardrail and above it, so the'
+         'Estimate for a custom part: the channel price is real, and the fittings and plate are engineering judgement. A vendor quote is needed before ordering. It holds the scanner 0.5 m inside the guardrail and above it, so the'
          ' rail does not block the view down. It uses one 10 ft P1000 channel ($50 to $114), post clamps and fittings, and'
          ' a FARO mounting plate.'),
         ('Installation',
@@ -418,8 +416,7 @@ SECTIONS = [
          'estimate',
          'zoro.com',
          'https://www.zoro.com/zoro-select-plate-stock-al-6061-14-x-12-x-12-in-61p25x12-12/i/G0498836',
-         'Estimate for a custom part: the plate price is real, and the machining is engineering judgement. A machine shop '
-         'should quote it. One bracket holds the Ouster at its 0.50 m mount point, and one holds the SICK low on the front'
+         'Estimate for a custom part: the plate price is real, and the machining is engineering judgement. A vendor quote is needed before ordering. One bracket holds the Ouster at its 0.50 m mount point, and one holds the SICK low on the front'
          ' of the Husky. Both are cut from 1/4 in 6061 plate, which Zoro sells at $37.69 for a 12 x 12 in piece. About 4 h'
          ' of machining at $100 per hour and the fasteners make up the rest of the $500.'),
         ('Cable supports on the catwalks',

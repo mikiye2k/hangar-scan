@@ -25,7 +25,7 @@ instruments.
 | Rover navigation lidar | Ouster OS0-32 3-D lidar on the Husky (360 x 90 deg) | 1 | localization (~3 cm) and obstacle detection over the full rover height while driving |
 | Survey targets | printed coded checkerboards on the walls | 160 | mm-level pose of every scan |
 
-15 perception sensors in total (limit 20). Survey targets are not sensors (FAQ).
+That's 15 sensors: 14 FARO scanners plus the Ouster on the rover, so we're under the limit of 20. The wall targets are just printed boards, and the FAQ confirms they don't count as sensors.
 
 ## How it works
 

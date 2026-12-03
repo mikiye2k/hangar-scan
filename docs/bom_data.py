@@ -27,10 +27,11 @@ SECTIONS = [
          '787 without the three roof units shows what they add: coverage within 10 mm fell from 98.2 % to 91.3 %, and on '
          'the upward-facing surfaces (the top of the fuselage and wings, about a third of the area) from 98.5 % to 78.4 %. '
          'Within 3 mm, the overall figure fell from 56.7 % to 52.1 %. The catwalk units see those surfaces only at a '
-         'shallow angle, so the roof units stay in the design.<br/><br/><b>Price:</b> FARO sells the Focus Premium on quote. Basis: the SurveyingEpic listing for a new '
-         'Focus Premium 150 with SCENE and the power block. Low: Echo Surveying, $21,500 with SCENE and a tripod. High: 3D '
-         'Scanner Tech, $31,400. Other sites list it at $5,750 to $8,150 without stating the condition; those '
-         'prices are not used. This line and the rover scanner are 88 % of the total, so ask an authorized reseller for a quote early.'),
+         'shallow angle, so the roof units stay in the design.<br/><br/><b>Price:</b> FARO does not publish a price, so the scanner has to be quoted. The budget price is '
+         'the SurveyingEpic listing for a new Focus Premium 150 with SCENE software and the power block. The cheapest listing '
+         'is Echo Surveying at $21,500 with SCENE and a tripod; the most expensive is 3D Scanner Tech at $31,400. A few sites '
+         'list it for $5,750 to $8,150 but do not say whether it is new or used, so those prices are left out. The FARO '
+         'scanners make up 88 % of the total, so get a quote from an authorized reseller early.'),
         ('Mains power for the fixed scanners',
          'FARO',
          'AC power supply for continuous operation',

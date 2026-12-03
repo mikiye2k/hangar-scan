@@ -273,10 +273,10 @@ def build():
                             title="Hangar Scan Challenge: bill of materials and system write-up", author="Mikiyas Tekie")
     story = [Paragraph("Hangar Scan Challenge: bill of materials", h1),
              Paragraph(
-                 "13 FARO Focus Premium laser scanners are mounted high up, on the roof and the catwalks. A 14th one "
-                 "rides on a Clearpath Husky A200 rover, which uses an Ouster OS0-32 lidar to find its way and a SICK nanoScan3 safety scanner to stop for "
-                 "people. Printed targets on "
-                 "the hangar walls tell each scan exactly where it was taken from. Prices are in US dollars from public listings, "
+                 "By using 13 FARO Focus Premium laser scanners mounted high up, on the roof and the catwalks, and 1 that "
+                 "rides on a Clearpath Husky A200 rover, the system scans the whole object. The rover uses an Ouster OS0-32 "
+                 "lidar to find its way and a SICK nanoScan3 safety scanner to stop for objects and people. Printed targets "
+                 "on the hangar walls let every scanner work out exactly where it is. Prices are in US dollars from public listings, "
                  "not vendor quotes. The Notes column says why each main part was picked, and the system is described after "
                  "the tables. "
                  f"Date: {date.today().isoformat()}.", body),

@@ -78,14 +78,14 @@ pip install -r requirements.txt
 python run.py --object data/b787_10.stl --out out/run1 --seed 1 --quality standard
 ```
 
-A local run writes three files to `out/run1/`:
+A local run writes 3 files to `out/run1/`:
 
 * `scan.ply` is the point cloud to submit.
 * `run_log.json` has the timeline, poses, rover path and any collisions.
 * `score.json` is how close the scan came to the real object. It's only for
   checking the work; the pipeline never reads it.
 
-Local runs have three quality levels: `quick` (15 mm point spacing), `standard` (8 mm)
+Local runs have 3 quality levels: `quick` (15 mm point spacing), `standard` (8 mm)
 and `high` (5 mm, needs a big machine).
 
 ## Test results
@@ -108,7 +108,7 @@ object next to the rover dock, one pushed into a corner, one hitting a catwalk
 scanner, and a panel with a box hanging underneath it at rover height. The rover
 had no collisions in any of these tests. The test scripts are in `tools/`.
 
-A test without the three roof scanners showed what they add. On the 787, coverage
+A test without the 3 roof scanners showed what they add. On the 787, coverage
 within 10 mm dropped from 98.2% to 91.3%, and on the top of the fuselage and wings
 from 98.5% to 78.4%. To repeat it, add `--without R1,R2,R3` to the run command.
 

@@ -21,10 +21,10 @@ SECTIONS = [
          'on white and 0.3 mm on dark grey, and an angular accuracy of 19 arcsec. From the catwalks and the roof the '
          'standoff is 15 to 40 m, where the angular term is the largest: 1.4 mm at 15 m and 3.7 mm at 40 m, mostly along the '
          'surface. The same unit measures the coded wall targets, so each scan is placed to about 1 mm with no tracker and '
-         'no arm. Three units hang from the roof (R1 to R3), six stand on the 12 m catwalks (N1 to N3, S1 to S3) and four on '
+         'no arm. 3 units hang from the roof (R1 to R3), 6 stand on the 12 m catwalks (N1 to N3, S1 to S3) and 4 on '
          'the 6 m catwalks (E1, E2, W1, W2). They scan at the same time, and each fine scan of the 787 takes about 30 s. A '
          'scanner with several millimetres of noise costs less, but most of its points would fall outside the 3 mm band. A test on the '
-         '787 without the three roof units shows what they add: coverage within 10 mm fell from 98.2 % to 91.3 %, and on '
+         '787 without the 3 roof units shows what they add: coverage within 10 mm fell from 98.2 % to 91.3 %, and on '
          'the upward-facing surfaces (the top of the fuselage and wings, about a third of the area) from 98.5 % to 78.4 %. '
          'Within 3 mm, the overall figure fell from 56.7 % to 52.1 %. The catwalk units see those surfaces only at a '
          'shallow angle, so the roof units stay in the design.<br/><br/><b>Price:</b> FARO sells the Focus Premium through authorized resellers and lists no public price. The '
@@ -188,7 +188,7 @@ SECTIONS = [
          'would also work, but those are sold on quote.'),
         ('Network cabling',
          'Various',
-         'Shielded outdoor Cat6, two 1000 ft boxes, with connectors',
+         'Shielded outdoor Cat6, 2 boxes of 1000 ft, with connectors',
          1,
          800,
          600,
@@ -196,8 +196,8 @@ SECTIONS = [
          'distributor',
          'homedepot.com',
          'https://www.homedepot.com/p/Micro-Connectors-Inc-Micro-Connectors-1000-ft-Blue-Solid-Shielded-STP-CAT6-Outdoor-UV-Resistant-Bulk-Ethernet-Cable-TR4-560BL-OUT/307835315',
-         'About 600 m of cable runs along the catwalks and up to the roof scanners, so the job needs two 1000 ft boxes. '
-         'Home Depot lists shielded outdoor Cat6 at $250.87 to $468.62 per box. The $800 is two boxes at $323.99 plus '
+         'About 600 m of cable runs along the catwalks and up to the roof scanners, so the job needs 2 boxes of 1000 ft. '
+         'Home Depot lists shielded outdoor Cat6 at $250.87 to $468.62 per box. The $800 is 2 boxes at $323.99 plus '
          'about $150 for shielded connectors and patch panel parts, which is an estimate.'),
         ('Hangar Wi-Fi access point',
          'Moxa',
@@ -264,7 +264,7 @@ SECTIONS = [
          'list',
          'easysigns.com',
          'https://www.easysigns.com/products/details/aluminum-composite-panel-signs',
-         'On the four inner walls at 2, 9, 15 and 18.5 m, one every 8 m. Every scanner fits its pose to the targets it '
+         'On the 4 inner walls at 2, 9, 15 and 18.5 m, one every 8 m. Every scanner fits its pose to the targets it '
          'sees. Targets are not sensors (FAQ). Easysigns sells aluminium composite signs from $8.27 per square foot, so a '
          '24 x 24 in panel is about $33 and 160 panels come to $5,280. 4OVER4 starts at $29 per panel. A matte, '
          'non-reflective print would be about $45 per panel, an estimate.'),
@@ -310,7 +310,7 @@ SECTIONS = [
          'distributor',
          'tigersupplies.com',
          'https://tigersupplies.com/products/6-scanning-spheres-145mm-diameter-with-magnetic-base',
-         'The reference object for the day-one check and for the check before each customer part. The six spheres go on '
+         'The reference object for the day-one check and for the check before each customer part. The 6 spheres go on '
          'magnetic bases on the hangar floor, and the survey crew measures their centres with the total station during the'
          ' target survey. Every scanner then has to find the same centres within 2 mm. 145 mm is the standard size for the'
          ' FARO Focus. Tiger Supplies sells the set for $549.95, and another Tiger listing shows $517.75, which sets the '
@@ -343,7 +343,7 @@ SECTIONS = [
          'specifications and issues a new certificate. Most FARO warranty plans include annual certification, so the first'
          ' year may be covered; this line budgets one round after that. FARO lists no public price. Buying guides give '
          '$850 to $2,400 per scanner, and $1,450 per year is the figure most of them use. Ask a FARO service center for a '
-         'quote. Two scanners can go out at a time while the other twelve keep working.'),
+         'quote. Up to 2 scanners can go out at a time while the other 12 keep working.'),
     ]),
     ('INTEGRATION AND FABRICATION', [
         ('Roof hanger',
@@ -357,7 +357,7 @@ SECTIONS = [
          'crescentelectric.com',
          'https://www.crescentelectric.com/product/123028/p1000-10gr-deep-solid-strut-channel-10-ft-x-1-58-inch-x-1-58-inch-green-steel-12-gauge',
          'Estimate for a custom part: the channel prices are real, and the rest is engineering judgement. A vendor quote is needed before ordering. It hangs a scanner upside down 3.5 m below the ridge and above the '
-         'crane, so its blind cone points at the roof. The two 10 ft P1000 channels cost $50 each at Crescent Electric '
+         'crane, so its blind cone points at the roof. The 2 P1000 channels, 10 ft each, cost $50 each at Crescent Electric '
          '($4.99 per foot) and $114 at Elliott Electric. The beam clamps, bracing and the machined inverted mount make up '
          'most of the $1,000. A structural engineer must sign off the roof attachment.'),
         ('Catwalk bracket',
@@ -375,7 +375,7 @@ SECTIONS = [
          ' a FARO mounting plate.'),
         ('Installation',
          'Installer',
-         '100 ft boom lift for 1 week and two technicians for 3 days',
+         '100 ft boom lift for 1 week and 2 technicians for 3 days',
          1,
          8700,
          5500,
@@ -400,8 +400,8 @@ SECTIONS = [
          'zoro.com',
          'https://www.zoro.com/blue-sea-systems-atoatc-st-blade-fuse-block-system-blue-sea-systems-5026/i/G100688174/',
          'Estimate for a custom build: the main parts have real prices, and the wiring and labour are engineering '
-         'judgement. It powers the four devices added to the rover from the '
-         "Husky's 24 V battery. All four take 24 V directly (Ouster 9 to 34 V, SICK 24 V, Moxa client 9 to 30 V, warning "
+         'judgement. It powers the 4 devices added to the rover from the '
+         "Husky's 24 V battery. All 4 take 24 V directly (Ouster 9 to 34 V, SICK 24 V, Moxa client 9 to 30 V, warning "
          'light 10 to 48 V), so no voltage converters are needed. A Blue Sea 5026 12-circuit fuse block ($60.59 at Zoro, '
          '$50.99 at Kartek) gives each device its own fuse. A Pilz PNOZ s4 24 V safety relay ($108.87 to $220 new on eBay)'
          ' takes the SICK safety outputs and opens the Husky e-stop circuit. About $150 of wire, connectors and fuses, and'

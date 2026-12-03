@@ -163,10 +163,10 @@ def writeup():
     s = [PageBreak(), Paragraph("System write-up", h1), Paragraph("Architecture", h2)]
     s.append(Paragraph(
         "The system scans the object from above and from the sides with fixed instruments, and from below with one mobile "
-        "instrument, and puts every point in the hangar's own coordinate frame. The fixed part is thirteen FARO Focus Premium terrestrial laser scanners: three hang upside down from "
-        "the roof at 27.5 m (R1 to R3), six stand on brackets at the 12 m catwalks along the long walls (N1 to N3, S1 to S3) "
-        "and four at the 6 m catwalks on the short walls (E1, E2, W1, W2). The rover system is a Clearpath Husky A200 that "
-        "carries a fourteenth Focus Premium at 0.90 m, an Ouster OS0-32 3-D lidar, and a SICK nanoScan3 safety scanner "
+        "instrument, and puts every point in the hangar's own coordinate frame. The fixed part is 13 FARO Focus Premium terrestrial laser scanners: 3 hang upside down from "
+        "the roof at 27.5 m (R1 to R3), 6 stand on brackets at the 12 m catwalks along the long walls (N1 to N3, S1 to S3) "
+        "and 4 at the 6 m catwalks on the short walls (E1, E2, W1, W2). The rover system is a Clearpath Husky A200 that "
+        "carries a 14th Focus Premium at 0.90 m, an Ouster OS0-32 3-D lidar, and a SICK nanoScan3 safety scanner "
         "that stops it if a person comes too close. 160 coded checkerboard targets on the "
         "walls, surveyed once with a total station, tie every scan to the hangar frame.", body))
     s.append(Paragraph(
@@ -183,7 +183,7 @@ def writeup():
     s.append(Paragraph(
         "The fixed scanners start together. Each one measures the targets it can see, fits its pose, and makes a fast full-dome "
         "scan at 0.2 deg. Every return that the published hangar map does not explain is the object; the pipeline clusters these "
-        "returns and keeps clusters of 8 voxels or more. A scanner that sees fewer than four targets is left out of the run. "
+        "returns and keeps clusters of 8 voxels or more. A scanner that sees fewer than 4 targets is left out of the run. "
         "Each scanner then scans only the angular window around the object, with the step set for 8 mm point spacing on the "
         "object and at most 10 million points. The fixed scans of the 787 take about 1 min from the start.", body))
     s.append(Paragraph(
@@ -206,7 +206,7 @@ def writeup():
     s.append(Paragraph(
         "While it drives, the rover knows its position from lidar scan matching against the hangar map, with an error of 3 cm "
         "in the simulation; the truth side moves the real robot off its planned path by this error and checks the real path. "
-        "At each station the target fit replaces this estimate. If a station sees fewer than four targets, the pipeline places "
+        "At each station the target fit replaces this estimate. If a station sees fewer than 4 targets, the pipeline places "
         "the scan at the lidar pose and corrects it with point-to-plane ICP against the fixed-scanner cloud. This did not "
         "occur in the 787 run.", body))
     s.append(Paragraph("Registration and merging", h2))
@@ -218,12 +218,11 @@ def writeup():
         "without a joint adjustment. The result is a single binary PLY in hangar coordinates, and every point records which scanner captured it.", body))
     s.append(Paragraph("Commissioning on site", h2))
     s.append(Paragraph(
-        "The system is brought up on site in four steps. (1) Site walk: confirm the mount points "
+        "The system is brought up on site in 4 steps. (1) Site walk: confirm the mount points "
         "on the catwalk rails and the roof steel, the outlet locations, Wi-Fi coverage at floor level and a clear dock spot "
         "for the rover, and agree lift access and work rules with the facility. (2) Install and survey: mount the scanners, "
         "hang the targets, and have the survey crew shoot every target centre; keep the survey file under version control. "
-        "(3) Day-one checks: every scanner must localize from the targets and agree with the survey within 2 mm, and the six "
-        "reference spheres, surveyed with the targets, are scanned and checked before any customer part. (4) Acceptance run on "
+        "(3) Day-one checks: every scanner must localize from the targets and agree with the survey within 2 mm, and the 6 reference spheres, surveyed with the targets, are scanned and checked before any customer part. (4) Acceptance run on "
         "a customer part with the customer present, reviewing the coverage and the collision log together. Step 3 is repeated "
         "after any bump to a mount or any change to the walls.", body))
     s.append(Paragraph("Test results", h2))
@@ -244,7 +243,7 @@ def writeup():
                          [80 * mm, 22 * mm, 22 * mm, 24 * mm, 18 * mm, 18 * mm]))
     s.append(Spacer(1, 5))
     s.append(Paragraph(
-        "All eight test objects had no collisions. Four edge cases were also run: a crate next to the rover dock (the rover "
+        "All 8 test objects had no collisions. 4 edge cases were also run: a crate next to the rover dock (the rover "
         "drives out with no collision), a tower placed into catwalk scanner N2 (N2 is left out, the run completes, and the "
         "collision is recorded), a low part in the corner by the stairs (no collisions; before the lidar was added, the "
         "rover hit it 7 times), and a panel at 3 m with a box hanging under it at 0.6 to 1.1 m, a height a 2-D lidar "
@@ -274,7 +273,7 @@ def build():
                             title="Hangar Scan Challenge: bill of materials and system write-up", author="Mikiyas Tekie")
     story = [Paragraph("Hangar Scan Challenge: bill of materials", h1),
              Paragraph(
-                 "Thirteen FARO Focus Premium laser scanners are mounted high up, on the roof and the catwalks. A fourteenth one "
+                 "13 FARO Focus Premium laser scanners are mounted high up, on the roof and the catwalks. A 14th one "
                  "rides on a Clearpath Husky A200 rover, which uses an Ouster OS0-32 lidar to find its way and a SICK nanoScan3 safety scanner to stop for "
                  "people. Printed targets on "
                  "the hangar walls tell each scan exactly where it was taken from. Prices are in US dollars from public listings, "

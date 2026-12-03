@@ -27,23 +27,23 @@ cost breakdown and the reason for each part are in `docs/BOM_and_writeup.pdf`.
 
 ## How a run goes
 
-1. **Each scanner works out where it is.** It finds the targets on the walls and
+1. **Localize.** Each scanner finds the targets on the walls and
    matches them to the surveyed target map. That puts it within about 0.1 to 1 mm
    of its true position.
-2. The fixed scanners do a quick low-detail scan of the whole
+2. **Detect.** The fixed scanners do a quick low-detail scan of the whole
    hangar. Anything that isn't part of the empty hangar is the object.
-3. Each fixed scanner then scans only the area around the
+3. **Fine scan.** Each fixed scanner then scans only the area around the
    object, at a point spacing set by the quality level.
-4. The fixed scanners can't see the bottom, so the
+4. **Rover scan.** The fixed scanners can't see the bottom, so the
    rover picks spots that will show the most of the underside it hasn't seen yet.
    It plans a path on the floor, and the Ouster watches the way ahead. If
    something is in the way, it stops and replans. At each stop it checks its
    position against the wall targets and scans.
-5. Rule 3 asks for battery modeling. The Husky and the rover's FARO
+5. **Battery check.** Rule 3 asks for battery modeling. The Husky and the rover's FARO
    run on batteries, with run and charge times from the datasheets. Before each
    stop the rover checks it can get there, scan, and get back to its dock with 20%
    left. If it can't, it goes and charges first. The fixed scanners are plugged in.
-6. Every scan is moved into the hangar's coordinates, the
+6. **Stitch.** Every scan is moved into the hangar's coordinates, the
    hangar walls and floor are cut out, and overlapping points are merged on a 2 mm
    grid. The result is one binary PLY file with x, y, z and a sensor number per
    point.

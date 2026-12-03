@@ -127,7 +127,7 @@ uvicorn app:app --port 7860
 
 Then open http://localhost:7860.
 
-## The 3D replay
+## 3D viewer
 
 Rule 16 asks for this. `viewer/index.html` replays any run. It shows the Husky
 using Clearpath's official 3D models (BSD-3 license, from github.com/husky/husky),

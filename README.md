@@ -23,8 +23,9 @@ the rover, which is under the limit of 20. The wall targets are just printed boa
 they don't count as sensors.
 
 The scanners are FARO units because the scoring counts points within 3 mm of the
-real surface, and a survey scanner is accurate to about a millimetre. The full
-cost breakdown and the reason for each part are in `docs/BOM_and_writeup.pdf`.
+real surface, and a survey scanner is accurate to about a millimetre. The whole
+system costs about $510,000. The full cost breakdown and the reason for each part
+are in `docs/BOM_and_writeup.pdf`.
 
 ## Pipeline steps
 
@@ -38,10 +39,12 @@ cost breakdown and the reason for each part are in `docs/BOM_and_writeup.pdf`.
 4. **Rover scan.** The fixed scanners can't see the bottom, so the
    rover picks spots that will show the most of the underside it hasn't seen yet.
    It plans a path on the floor, and the Ouster watches the way ahead. If
-   something is in the way, it stops and replans. At each stop it checks its
+   something is in the way, it stops and replans. A SICK safety scanner on the
+   front also stops it if a person gets too close. At each stop it checks its
    position against the wall targets and scans.
 5. **Battery check.** Rule 3 asks for battery modeling. The Husky and the rover's FARO
-   run on batteries, with run and charge times from the datasheets. Before each
+   run on batteries. Their run times are from the datasheets, and the charge times
+   are estimates. Before each
    stop the rover checks it can get there, scan, and get back to its dock with 20%
    left. If it can't, it goes and charges first. The fixed scanners are plugged in.
 6. **Stitch.** Every scan is moved into the hangar's coordinates, the
@@ -104,6 +107,10 @@ positions and headings, including a wing on stands, a radome, a rotor blade and 
 object next to the rover dock, one pushed into a corner, one hitting a catwalk
 scanner, and a panel with a box hanging underneath it at rover height. The rover
 had no collisions in any of these tests. The test scripts are in `tools/`.
+
+A test without the three roof scanners showed what they add. On the 787, coverage
+within 10 mm dropped from 98.2% to 91.3%, and on the top of the fuselage and wings
+from 98.5% to 78.4%. To repeat it, add `--without R1,R2,R3` to the run command.
 
 ## Config files
 

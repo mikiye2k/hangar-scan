@@ -62,8 +62,8 @@ in two:
 * `hangarscan/executor.py` connects the two and only passes across what a real
   instrument would report.
 
-The object stays exactly where the uploaded STL puts it, the same way GMR's sample
-run does. The pipeline still has to find it from its own scans.
+The object stays exactly where the uploaded STL puts it. The pipeline still has to
+find it from its own scans.
 
 ## Run it yourself
 
@@ -84,16 +84,16 @@ and `high` (5 mm, needs a big machine).
 
 ## Results on the 787-10
 
-Boeing 787-10 left where GMR's STL puts it, seed 1, standard quality.
+Boeing 787-10 left where the STL puts it, seed 1, standard quality.
 
-| | This system | GMR's sample |
-|---|---|---|
-| Surface within 3 mm | 56.7% | 0.13% |
-| Surface within 10 mm | 98.2% | not given |
-| Surface within 100 mm | 99.4% | 10.9% |
-| Average point error (RMS) | 1.4 mm | about 20 mm |
-| Time to full scan | 24.0 min | 312 min |
-| Collisions | 0 | 0 |
+| | Result |
+|---|---|
+| Surface within 3 mm | 56.7% |
+| Surface within 10 mm | 98.2% |
+| Surface within 100 mm | 99.4% |
+| Average point error (RMS) | 1.4 mm |
+| Time to full scan | 24.0 min |
+| Collisions | 0 |
 
 The system was also tested on 8 other shapes at random positions and headings, including a wing
 on stands, a radome, a rotor blade and a ground vehicle, plus some edge cases: an

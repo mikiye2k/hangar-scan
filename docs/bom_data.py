@@ -23,12 +23,12 @@ SECTIONS = [
          'surface. The same unit measures the coded wall targets, so each scan is placed to about 1 mm with no tracker and '
          'no arm. Three units hang from the roof (R1 to R3), six stand on the 12 m catwalks (N1 to N3, S1 to S3) and four on '
          'the 6 m catwalks (E1, E2, W1, W2). They scan at the same time, and each fine scan of the 787 takes about 30 s. A '
-         'scanner with several millimetres of noise costs less, but most of its points would fall outside the 3 mm band. We '
-         'did not test a smaller set of units; the next test is to remove the three roof units and measure the loss on the '
+         'scanner with several millimetres of noise costs less, but most of its points would fall outside the 3 mm band. A '
+         'smaller set of units was not tested; the next test is to remove the three roof units and measure the loss on the '
          '787.<br/><br/><b>Price:</b> FARO sells the Focus Premium on quote. Basis: the SurveyingEpic listing for a new '
          'Focus Premium 150 with SCENE and the power block. Low: Echo Surveying, $21,500 with SCENE and a tripod. High: 3D '
-         'Scanner Tech, $31,400. Other sites list it at $5,750 to $8,150 without stating the condition; we do not use those '
-         'prices. This line and the rover scanner are 88 % of the total, so ask an authorized reseller for a quote early.'),
+         'Scanner Tech, $31,400. Other sites list it at $5,750 to $8,150 without stating the condition; those '
+         'prices are not used. This line and the rover scanner are 88 % of the total, so ask an authorized reseller for a quote early.'),
         ('Mains power for the fixed scanners',
          'FARO',
          'AC power supply for continuous operation',
@@ -41,7 +41,7 @@ SECTIONS = [
          'https://www.ebay.de/itm/186400874965',
          'The fixed units run from outlets on the catwalks and the roof, so they do not stop for a battery change. FARO does '
          'not list a price for a continuous-power supply for the Focus. Low: an original FARO power supply for the Focus '
-         'charger base sells used on eBay for about $24. A Focus battery charger sells for $251 on eBay. We use $250 per '
+         'charger base sells used on eBay for about $24. A Focus battery charger sells for $251 on eBay. The line uses $250 per '
          'unit until FARO confirms the part. FARO warns that a third-party supply can void the warranty, so buy the FARO '
          'part.'),
     ]),
@@ -100,7 +100,7 @@ SECTIONS = [
          'https://www.businesswire.com/news/home/20200106005289/en/Ouster-Releases-New-Ultra-Wide-View-OS0-Lidar',
          '<b>Justification:</b> Without a lidar, the rover drives on wheel odometry between stations. In the simulation, 2 % '
          'odometry drift on a 70 m drive put the rover up to about 1 m off its path, and it hit a low part 7 times in the '
-         'corner test. I first used a 2-D lidar, but a 2-D lidar sees one slice at its mounting height, and the rover with '
+         'corner test. A 2-D lidar was tried first, but it sees one slice at its mounting height, and the rover with '
          'its scanner mast is 1.05 m tall, so a wing or an engine hanging between 0.5 and 1.1 m would be missed. The OS0 '
          'sees 90 deg vertically, so it covers the whole height of the rover. It localizes the rover against the hangar map '
          'to a few centimetres, looks ahead before each leg, and stops to replan if the way is blocked. Clearpath lists the '
@@ -134,7 +134,7 @@ SECTIONS = [
          'https://zoro.com/8020-extrusion-15s-72-in-l-15-in-w-3-in-h-1530-72/i/G2654513',
          '80/20 1530 aluminium extrusion, cut to about 0.4 m, with a top plate and the FARO quick-mount adapter, on the '
          'Husky top plate. The extrusion costs about $1.50 to $1.90 per inch (Zoro lists a 72 in bar at $115.99; Steiner '
-         'Electric a 97 in bar at $144.53). The plates, brackets and adapter make up the rest (my estimate).'),
+         'Electric a 97 in bar at $144.53). The plates, brackets and adapter make up the rest (estimate).'),
     ]),
     ('COMPUTE AND NETWORKING', [
         ('Processing workstation',
@@ -177,7 +177,7 @@ SECTIONS = [
          'https://www.homedepot.com/p/Micro-Connectors-Inc-Micro-Connectors-1000-ft-Blue-Solid-Shielded-STP-CAT6-Outdoor-UV-Resistant-Bulk-Ethernet-Cable-TR4-560BL-OUT/307835315',
          'About 600 m of cable along the catwalks and up to the roof hangers, so two 1000 ft boxes. Home Depot lists '
          'shielded outdoor Cat6 at $250.87 to $468.62 per box. Basis: two boxes at $323.99 plus about $150 for shielded '
-         'connectors and patch panel parts (my estimate).'),
+         'connectors and patch panel parts (estimate).'),
         ('Hangar Wi-Fi access point',
          'Moxa',
          'AWK-3131A-US',
@@ -217,7 +217,7 @@ SECTIONS = [
          'Lets the crew stop the rover from anywhere in the hangar. The Husky also has an e-stop button on its body. FORT '
          'sells its Wireless E-Stop on quote (Clearpath stocks it as a kit). Basis: the closest priced remote e-stop for a '
          "mobile robot, Eddyfi's optional remote e-stop for the Probot, $1,320. Low: a wired e-stop control station at the dock, from $22 (AutomationDirect). High: a SIL 3 "
-         'handheld with a vehicle safety controller (my estimate).'),
+         'handheld with a vehicle safety controller (estimate).'),
         ('Registration targets',
          'Printed in house',
          'Coded checkerboard targets printed on 24 x 24 in aluminium composite, 160 pieces',
@@ -231,7 +231,7 @@ SECTIONS = [
          'On the four inner walls at 2, 9, 15 and 18.5 m, one every 8 m. Every scanner fits its pose to the targets it sees. '
          'Targets are not sensors (FAQ). Easysigns lists aluminium composite signs from $8.27 per square foot, so a 24 x 24 '
          'in panel is about $33 and 160 panels are $5,280. Low: 4OVER4 starts at $29 per panel. High: $45 per panel for a '
-         'matte, non-reflective print (my estimate).'),
+         'matte, non-reflective print (estimate).'),
         ('Target survey',
          'Survey contractor',
          'Total-station survey of the 160 target centres, 1 day',
@@ -260,7 +260,7 @@ SECTIONS = [
          'https://www.crescentelectric.com/product/123028/p1000-10gr-deep-solid-strut-channel-10-ft-x-1-58-inch-x-1-58-inch-green-steel-12-gauge',
          'Hangs a scanner upside down 3.5 m below the ridge and above the crane, so its blind cone points at the roof. Two '
          '10 ft P1000 channels are $50 (Crescent Electric, $4.99 per foot) to $114 (Elliott Electric) each. The beam clamps, '
-         'bracing and the machined inverted mount make up most of the cost (my estimate). A structural engineer must '
+         'bracing and the machined inverted mount make up most of the cost (estimate). A structural engineer must '
          'check the roof attachment.'),
         ('Catwalk bracket',
          'Custom fabrication',
@@ -273,7 +273,7 @@ SECTIONS = [
          'crescentelectric.com',
          'https://www.crescentelectric.com/product/123028/p1000-10gr-deep-solid-strut-channel-10-ft-x-1-58-inch-x-1-58-inch-green-steel-12-gauge',
          'Holds the scanner 0.5 m inside the guardrail and above it, so the rail does not block the view down. One 10 ft '
-         'P1000 channel ($50 to $114), post clamps and fittings, and a FARO mounting plate (my estimate for the '
+         'P1000 channel ($50 to $114), post clamps and fittings, and a FARO mounting plate (estimate for the '
          'fittings and plate).'),
         ('Installation',
          'Installer',

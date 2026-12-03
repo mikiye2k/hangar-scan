@@ -1,5 +1,5 @@
 """Build docs/BOM_and_writeup.pdf: hardware BOM (cost justifications in the Notes column) and the
-system write-up at the end, in the layout of GMR's sample BOM.
+system write-up at the end.
 
     python tools/make_bom.py
 """
@@ -124,24 +124,24 @@ def assumptions():
     s.append(Paragraph(
         "Only new equipment is priced: the scanners, the rover and its dock, the mounts, the targets and their survey, and "
         "the network. The building itself (walls, catwalks, crane, power outlets) is treated as existing site infrastructure. "
-        "Engineering time is not in the total. My rough budget for software integration, commissioning and operator training "
+        "Engineering time is not in the total. A rough budget for software integration, commissioning and operator training "
         "is 300 to 600 hours, which at $150 per hour is another $45,000 to $90,000.", body))
     s.append(Paragraph("Prices and ranges", h2))
     s.append(Paragraph(
-        "The point estimate is the price I would budget; the range runs from the cheapest credible listing I found to the "
+        "The point estimate is the budget price; the range runs from the cheapest credible listing found to the "
         "highest. A line marked <i>estimate</i> or <i>quote required</i> could not be priced from one public listing, so its "
-        "note shows how I got the number. Custom brackets and hangers are priced as bought material plus shop fabrication. "
-        "The FARO scanners are 88% of the total and FARO sells on quote, so a reseller quote is the first call I would make; "
+        "note shows how the number was reached. Custom brackets and hangers are priced as bought material plus shop fabrication. "
+        "The FARO scanners are 88% of the total and FARO sells on quote, so a reseller quote is the first call to make; "
         "secondhand Focus units are the main way to bring the total down.", body))
     s.append(Paragraph("Technical assumptions", h2))
     s.append(Paragraph(
-        "These are the points I would check with the vendors and the site before ordering. First, the fine scans use a limited scan area (a window around "
-        "the object). The Focus supports a horizontal and vertical scan area in its settings; confirm the step sizes we use "
+        "These points need checking with the vendors and the site before ordering. First, the fine scans use a limited scan area (a window around "
+        "the object). The Focus supports a horizontal and vertical scan area in its settings; confirm the step sizes used here "
         "with FARO. Second, the scan time uses 976,000 points per second, about half the datasheet maximum of 2 million, plus "
         "20 s per scan for start-up. Measure the real time per scan at the chosen quality setting. Third, the roof hangers and "
         "catwalk brackets are not designed yet; a structural engineer must check the loads and the attachment points. "
         "Fourth, the Husky run time (3 h nominal) is for the stock lead-acid battery; the idle run time (8 h) and the charge "
-        "times of the Husky and the FARO are our estimates, not datasheet values. Fifth, the rover lidar localization error "
+        "times of the Husky and the FARO are estimates, not datasheet values. Fifth, the rover lidar localization error "
         "of 3 cm is typical for scan matching against a known map, but it depends on how much of the hangar wall the lidar can "
         "see past the object.", body))
     s.append(Paragraph("Specifications in the simulation", h2))
@@ -169,7 +169,7 @@ def writeup():
         "carries a fourteenth Focus Premium at 0.90 m and an Ouster OS0-32 3-D lidar. 160 coded checkerboard targets on the "
         "walls, surveyed once with a total station, tie every scan to the hangar frame.", body))
     s.append(Paragraph(
-        "The simulation is written in Python on Open3D. I split the code into two packages so the autonomy cannot cheat: a "
+        "The simulation is written in Python on Open3D. The code is split into two packages so the autonomy cannot cheat: a "
         "simulator package that plays the real world, and an autonomy package that only gets what real instruments would "
         "report. Only the simulator (<font face='Courier'>hangarscan/truth</font>) opens the object STL. In the simulator, "
         "one module casts the sensor rays against the hangar and object meshes from the true poses and adds the "
@@ -217,7 +217,7 @@ def writeup():
         "without a joint adjustment. The output is one binary PLY in the hangar frame with a sensor tag on each point.", body))
     s.append(Paragraph("Commissioning on site", h2))
     s.append(Paragraph(
-        "From deploying robots at customer sites, I would bring this up in four steps. (1) Site walk: confirm the mount points "
+        "The system is brought up on site in four steps. (1) Site walk: confirm the mount points "
         "on the catwalk rails and the roof steel, the outlet locations, Wi-Fi coverage at floor level and a clear dock spot "
         "for the rover, and agree lift access and work rules with the facility. (2) Install and survey: mount the scanners, "
         "hang the targets, and have the survey crew shoot every target centre; keep the survey file under version control. "
@@ -225,12 +225,11 @@ def writeup():
         "reference object (a calibrated box or sphere) is scanned and measured before any customer part. (4) Acceptance run on "
         "a customer part with the customer present, reviewing the coverage and the collision log together. Step 3 is repeated "
         "after any bump to a mount or any change to the walls.", body))
-    s.append(Paragraph("Results", h2))
+    s.append(Paragraph("Test results", h2))
     s.append(Paragraph(
-        "On the Boeing 787-10 as placed in GMR's STL, at standard density, the run took 24.0 min of simulated time and made "
+        "On the Boeing 787-10 as placed in the STL, at standard density, the run took 24.0 min of simulated time and made "
         "100.2 million points. Within 3 mm, the coverage is 56.7 %; within 10 mm, 98.2 %; within 100 mm, 99.4 %. The RMS "
-        "error of the points against the true surface is 1.37 mm. There were no collisions. For comparison, GMR's sample run "
-        "reports 0.13 % within 3 mm and 10.9 % within 100 mm in 5.20 h.", body))
+        "error of the points against the true surface is 1.37 mm. There were no collisions.", body))
     s.append(plain_table([["Test object (random position and heading, quick density)", "Within 3 mm", "Within 10 mm",
                            "Within 100 mm", "RMS", "Time"],
                           ["Wing panel on stands", "57.8 %", "98.9 %", "99.8 %", "1.51 mm", "7.5 min"],

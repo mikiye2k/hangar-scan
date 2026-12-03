@@ -48,7 +48,7 @@ cost breakdown and the reason for each part are in `docs/BOM_and_writeup.pdf`.
    grid. The result is one binary PLY file with x, y, z and a sensor number per
    point.
 
-## Keeping the simulation honest
+## Truth / pipeline separation
 
 Rules 7, 8 and 12 say the system can't peek at the answer, so the code is split
 in two:

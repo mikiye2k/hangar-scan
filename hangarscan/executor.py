@@ -42,13 +42,15 @@ def _r(v, n=3):
 
 
 def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard", rover_battery_h=None,
-        random_pose=False):
+        random_pose=False, without=()):
     t_wall = time.time()
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     (out / "previews").mkdir(exist_ok=True)
     rng = np.random.default_rng(seed)
     hw, site = load_json("hardware.json"), load_json("site.json")
+    if without:  # test hook: leave out these fixed scanners (e.g. to measure what the roof units add)
+        site["fixed_scanners"] = [f for f in site["fixed_scanners"] if f["id"] not in without]
     spec = hw["sensors"]["faro_focus_premium_150"]
     rover_hw = dict(hw["platforms"][site["rover"]["platform"]])
     if rover_battery_h:  # test hook: a smaller battery (charge time scaled with it) forces a recharge

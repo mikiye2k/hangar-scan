@@ -18,6 +18,7 @@ if __name__ == "__main__":
     ap.add_argument("--quality", choices=["quick", "standard", "high"], default="standard",
                     help="point density: quick (15 mm), standard (8 mm), high (5 mm)")
     ap.add_argument("--rover-battery-h", type=float, help="test only: override the rover battery life")
+    ap.add_argument("--without", default="", help="test only: fixed scanner ids to leave out, e.g. R1,R2,R3")
     a = ap.parse_args()
     run(a.object, a.hangar, a.out, seed=a.seed, tilt_deg=a.tilt, quality=a.quality, rover_battery_h=a.rover_battery_h,
-        random_pose=a.random_pose)
+        random_pose=a.random_pose, without=tuple(x for x in a.without.split(",") if x))

@@ -25,7 +25,7 @@ The scanners are FARO units because the scoring counts points within 3 mm of the
 real surface, and a survey scanner is accurate to about a millimetre. The full
 cost breakdown and the reason for each part are in `docs/BOM_and_writeup.pdf`.
 
-## How a run goes
+## Pipeline steps
 
 1. **Localize.** Each scanner finds the targets on the walls and
    matches them to the surveyed target map. That puts it within about 0.1 to 1 mm

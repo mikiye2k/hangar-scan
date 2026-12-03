@@ -65,7 +65,7 @@ in two:
 The object stays exactly where the uploaded STL puts it. The pipeline still has to
 find it from its own scans.
 
-## Run it yourself
+## Run locally
 
 ```
 pip install -r requirements.txt

@@ -1,6 +1,6 @@
 # Hangar Scan Challenge
 
-My submission for the GrayMatter Robotics Hangar Scan Challenge. An object gets
+A solution to the GrayMatter Robotics Hangar Scan Challenge. An object gets
 placed somewhere in the hangar, and the system has to find it on its own and
 scan all of it into one point cloud. Everything here runs in simulation, but the
 hardware is real products with their datasheet specs.
@@ -18,13 +18,13 @@ Live link: https://mikiye2k--hangar-scan-web.us-east.modal.run
 | Rover lidar | Ouster OS0-32 | 1 | lets the rover know where it is and see obstacles |
 | Wall targets | printed checkerboard targets | 160 | give every scan its exact position |
 
-That's 15 sensors: 14 FARO scanners plus the Ouster on the rover, so we're under
+That's 15 sensors: 14 FARO scanners plus the Ouster on the rover, which is under
 the limit of 20. The wall targets are just printed boards, and the FAQ confirms
 they don't count as sensors.
 
-I went with FARO scanners because the scoring counts points within 3 mm of the
+The scanners are FARO units because the scoring counts points within 3 mm of the
 real surface, and a survey scanner is accurate to about a millimetre. The full
-cost breakdown and my reasons for each part are in `docs/BOM_and_writeup.pdf`.
+cost breakdown and the reason for each part are in `docs/BOM_and_writeup.pdf`.
 
 ## How a run goes
 
@@ -77,8 +77,8 @@ You get three files in `out/run1/`:
 
 * `scan.ply` is the point cloud to submit.
 * `run_log.json` has the timeline, poses, rover path and any collisions.
-* `score.json` is how close the scan came to the real object. I only used it
-  while building; the pipeline never reads it.
+* `score.json` is how close the scan came to the real object. It's only for
+  checking the work; the pipeline never reads it.
 
 There are three quality levels: `quick` (15 mm point spacing), `standard` (8 mm)
 and `high` (5 mm, needs a big machine).
@@ -96,7 +96,7 @@ Boeing 787-10 left where GMR's STL puts it, seed 1, standard quality.
 | Time to full scan | 24.0 min | 312 min |
 | Collisions | 0 | 0 |
 
-I also tested 8 other shapes at random positions and headings, including a wing
+The system was also tested on 8 other shapes at random positions and headings, including a wing
 on stands, a radome, a rotor blade and a ground vehicle, plus some edge cases: an
 object next to the rover dock, one pushed into a corner, one hitting a catwalk
 scanner, and a panel with a box hanging underneath it at rover height. The rover

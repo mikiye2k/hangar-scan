@@ -166,8 +166,8 @@ def writeup():
         "instrument, and puts every point in the hangar's own coordinate frame. The fixed part is 13 FARO Focus Premium terrestrial laser scanners: 3 hang upside down from "
         "the roof at 27.5 m (R1 to R3), 6 stand on brackets at the 12 m catwalks along the long walls (N1 to N3, S1 to S3) "
         "and 4 at the 6 m catwalks on the short walls (E1, E2, W1, W2). The rover system is a Clearpath Husky A200 that "
-        "carries a 14th Focus Premium at 0.90 m, an Ouster OS0-32 3-D lidar, and a SICK nanoScan3 safety scanner "
-        "that stops it if a person comes too close. 160 coded checkerboard targets on the "
+        "carries 1 Focus Premium at 0.90 m, an Ouster OS0-32 3-D lidar, and a SICK nanoScan3 safety scanner "
+        "that stops it if a person comes too close or the rover comes too close to an object. 160 coded checkerboard targets on the "
         "walls, surveyed once with a total station, tie every scan to the hangar frame.", body))
     s.append(Paragraph(
         "The simulation is written in Python on Open3D. The code is split into two packages so the autonomy cannot cheat: a "

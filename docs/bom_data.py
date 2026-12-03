@@ -402,7 +402,7 @@ SECTIONS = [
          'zoro.com',
          'https://www.zoro.com/blue-sea-systems-atoatc-st-blade-fuse-block-system-blue-sea-systems-5026/i/G100688174/',
          'Estimate for a custom build: the main parts have real prices, and the wiring and labour are engineering '
-         'judgement. The shop that builds it should quote it. It powers the four devices added to the rover from the '
+         'judgement. It powers the four devices added to the rover from the '
          "Husky's 24 V battery. All four take 24 V directly (Ouster 9 to 34 V, SICK 24 V, Moxa client 9 to 30 V, warning "
          'light 10 to 48 V), so no voltage converters are needed. A Blue Sea 5026 12-circuit fuse block ($60.59 at Zoro, '
          '$50.99 at Kartek) gives each device its own fuse. A Pilz PNOZ s4 24 V safety relay ($108.87 to $220 new on eBay)'

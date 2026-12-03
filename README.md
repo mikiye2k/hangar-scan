@@ -75,7 +75,7 @@ To run a scan locally, install the requirements and start a run:
 
 ```
 pip install -r requirements.txt
-python run.py --object data/b787_10.stl --out out/run1 --seed 1 --quality standard
+python run.py --object data/b787_10.stl --out out/run1 --seed 0 --quality standard
 ```
 
 A local run writes 3 files to `out/run1/`:
@@ -85,32 +85,36 @@ A local run writes 3 files to `out/run1/`:
 * `score.json` is how close the scan came to the real object. It's only for
   checking the work; the pipeline never reads it.
 
-Local runs have 3 quality levels: `quick` (15 mm point spacing), `standard` (8 mm)
-and `high` (5 mm, needs a big machine).
+Local runs have 3 quality levels: `quick` (15 mm point spacing), `standard` (8 mm,
+runs on a 16 GB laptop) and `high` (5 mm, needs a big machine).
 
 ## Test results
 
-Test results for the Boeing 787-10, left where the STL puts it (seed 1, standard
+Test results for the Boeing 787-10, left where the STL puts it (seed 0, standard
 quality):
 
 | | Result |
 |---|---|
-| Surface within 3 mm | 56.7% |
-| Surface within 10 mm | 98.2% |
-| Surface within 100 mm | 99.4% |
-| Average point error (RMS) | 1.4 mm |
-| Time to full scan | 24.0 min |
+| Surface within 3 mm | 57.0% |
+| Surface within 10 mm | 98.4% |
+| Surface within 100 mm | 99.5% |
+| Average point error (RMS) | 1.5 mm |
+| Time to full scan | 24.2 min |
 | Collisions | 0 |
 
 Other test results: the system was also tested on 8 other shapes at random
 positions and headings, including a wing on stands, a radome, a rotor blade and a ground vehicle, plus some edge cases: an
 object next to the rover dock, one pushed into a corner, one hitting a catwalk
-scanner, and a panel with a box hanging underneath it at rover height. The rover
-had no collisions in any of these tests. The test scripts are in `tools/`.
+scanner, a panel with a box hanging underneath it at rover height, a stepladder
+under the 787's wing, and a 25 mm hose lying on the floor from a ground cart to
+the 787's main gear. The rover had no collisions in any of these tests. Before the
+floor check was added, the rover drove over the hose 3 times; now low items on
+the floor are marked as no-drive and the collision check follows each tyre's
+track. The test scripts are in `tools/`.
 
 A test without the 3 roof scanners showed what they add. On the 787, coverage
-within 10 mm dropped from 98.2% to 91.3%, and on the top of the fuselage and wings
-from 98.5% to 78.4%. To repeat it, add `--without R1,R2,R3` to the run command.
+within 10 mm dropped from 98.4% to 91.0%, and on the top of the fuselage and wings
+from 98.2% to 73.8%. To repeat it, add `--without R1,R2,R3` to the run command.
 
 ## Config files
 

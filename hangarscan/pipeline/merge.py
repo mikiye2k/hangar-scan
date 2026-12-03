@@ -19,16 +19,26 @@ def voxel_merge(pts, tags, voxel):
     """Average points inside each voxel (reduces noise and duplicate overlap); keeps one sensor tag."""
     if len(pts) == 0:
         return np.zeros((0, 3), np.float32), np.zeros(0, np.uint8)
-    key = np.floor(pts / voxel).astype(np.int64)
-    key -= key.min(0)
-    dims = key.max(0) + 1
-    lin = (key[:, 0] * dims[1] + key[:, 1]) * dims[2] + key[:, 2]
+    # one axis at a time, so a 100-million-point cloud fits in the memory of a 16 GB laptop
+    lo = np.floor(pts.min(0) / voxel)
+    hi = np.floor(pts.max(0) / voxel)
+    dims = (hi - lo + 1).astype(np.int64)
+    lin = np.zeros(len(pts), np.int64)
+    for c in range(3):
+        k = np.floor(pts[:, c] / voxel)
+        k -= lo[c]
+        lin *= dims[c]
+        lin += k.astype(np.int64)
+        del k
     order = np.argsort(lin, kind="stable")
     lin = lin[order]
     starts = np.r_[0, np.nonzero(np.diff(lin))[0] + 1]
     counts = np.diff(np.r_[starts, len(lin)])
-    sums = np.add.reduceat(pts[order].astype(np.float64), starts, axis=0)
-    return (sums / counts[:, None]).astype(np.float32), tags[order][starts]
+    del lin
+    out = np.empty((len(starts), 3), np.float32)
+    for c in range(3):
+        out[:, c] = np.add.reduceat(pts[order, c].astype(np.float64), starts) / counts
+    return out, tags[order[starts]]
 
 
 def clean(pts, tags, hangar_map, obj_tree, voxel=0.002, near_obj=0.4):

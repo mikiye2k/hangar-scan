@@ -78,9 +78,10 @@ class FloorGrid:
         j = np.clip(((xy[..., 1] - self.y0) / self.cell).astype(int), 0, self.ny - 1)
         return i, j
 
-    def add_obstacles(self, world_pts):
-        """Sensed points at rover body height block the floor around them (inflated)."""
-        p = world_pts[(world_pts[:, 2] > 0.04) & (world_pts[:, 2] < self.robot_top + 0.3)]
+    def add_obstacles(self, world_pts, min_z=0.04):
+        """Sensed points at rover body height block the floor around them (inflated). Floor
+        items (a hose, a cable) are passed with min_z=0: the tyres must not roll over them."""
+        p = world_pts[(world_pts[:, 2] > min_z) & (world_pts[:, 2] < self.robot_top + 0.3)]
         if len(p) == 0:
             return
         tree = cKDTree(p[:, :2])
@@ -94,6 +95,18 @@ class FloorGrid:
     def free(self, xy):
         i, j = self.idx(np.asarray(xy))
         return ~self.blocked[i, j]
+
+    def path_ok(self, pts, start, escape=1.2):
+        """Points along a path are allowed when free, except within `escape` of the start, so a
+        robot standing inside an obstacle's safety margin can drive out of it. The zones are
+        decided by cell centre, exactly as astar() decides them, so the two always agree."""
+        pts = np.asarray(pts)
+        if not len(pts):
+            return True
+        i, j = self.idx(pts)
+        c = np.c_[self.x0 + (i + 0.5) * self.cell, self.y0 + (j + 0.5) * self.cell]
+        far = np.linalg.norm(c - np.asarray(start)[:2], axis=1) >= escape
+        return bool(self.free(pts[far]).all())
 
     def astar(self, start, goal, escape=1.2):
         """8-connected A*. Returns list of world xy waypoints or None. Cells within `escape` m
@@ -135,18 +148,19 @@ def path_length(path):
     return float(np.linalg.norm(np.diff(p, axis=0), axis=1).sum()) if len(p) > 1 else 0.0
 
 
-def simplify(path, grid):
-    """Drop waypoints while the straight segment stays in free cells."""
+def simplify(path, grid, start=None):
+    """Drop waypoints while the straight segment stays allowed (same rules as the planner,
+    including the escape zone around the start)."""
     if len(path) < 3:
         return path
+    start = path[0] if start is None else start
     out = [path[0]]
     i = 0
     while i < len(path) - 1:
         j = len(path) - 1
         while j > i + 1:
             seg = np.linspace(path[i], path[j], max(2, int(np.hypot(*np.subtract(path[j], path[i])) / 0.05) + 1))
-            seg = seg[np.linalg.norm(seg - np.asarray(path[0]), axis=1) > 1.2]  # escape zone at the start
-            if not len(seg) or grid.free(seg).all():
+            if grid.path_ok(seg, start):
                 break
             j -= 1
         out.append(path[j])

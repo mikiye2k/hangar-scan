@@ -25,6 +25,28 @@ class HangarMap:
         d[cp[:, 2] <= self.site["hangar"]["floor_z"] + floor_tol] = np.inf
         return d
 
+    def floor_items(self, pts, z_max=0.15, wall_tol=0.15):
+        """Mask of low points lying on the open floor (hoses, cables, chocks): below z_max,
+        inside the hangar and away from walls, stairs and columns. The caller sets the lower
+        height limit from its sensor noise."""
+        h = self.site["hangar"]
+        m = (pts[:, 0] > h["interior_x"][0] + wall_tol) & (pts[:, 0] < h["interior_x"][1] - wall_tol)
+        m &= (pts[:, 1] > h["interior_y"][0] + wall_tol) & (pts[:, 1] < h["interior_y"][1] - wall_tol)
+        m &= pts[:, 2] < h["floor_z"] + z_max
+        idx = np.nonzero(m)[0]
+        if len(idx):
+            m[idx] = self.distance_above_floor(pts[idx]) > wall_tol
+        return m
+
+    @staticmethod
+    def supported(pts, r=0.05, k=3):
+        """Mask of points with at least k returns within r (itself included). A hose or a cable
+        gives a line of neighbouring returns; a lone noisy return is dropped."""
+        if len(pts) == 0:
+            return np.zeros(0, bool)
+        from scipy.spatial import cKDTree
+        return cKDTree(pts).query_ball_point(pts, r, return_length=True) >= k
+
     def not_hangar(self, pts, tol):
         """Mask of points that are inside the hangar, above the floor and not on hangar structure."""
         h = self.site["hangar"]

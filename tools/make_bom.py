@@ -202,7 +202,7 @@ def writeup():
         "0.5 mm plus 0.03 mm per metre of range. A weighted rigid fit (Kabsch) to the surveyed coordinates gives the pose of the "
         "scanner; one pass removes targets with large residuals. The simulation installs each fixed scanner 5 cm and 1 deg away "
         "from its drawing, which the pipeline does not know, and gives the target survey an error of 0.7 mm. In the 787 run the "
-        "estimated positions of the fixed scanners were 0.1 to 1.6 mm from the truth, and the rover stations 0.1 to 0.9 mm.", body))
+        "estimated positions of the fixed scanners were 0.2 to 1.1 mm from the truth, and the rover stations at most 0.7 mm.", body))
     s.append(Paragraph(
         "While it drives, the rover knows its position from lidar scan matching against the hangar map, with an error of 3 cm "
         "in the simulation; the truth side moves the real robot off its planned path by this error and checks the real path. "
@@ -227,27 +227,32 @@ def writeup():
         "after any bump to a mount or any change to the walls.", body))
     s.append(Paragraph("Test results", h2))
     s.append(Paragraph(
-        "On the Boeing 787-10 as placed in the STL, at standard density, the run took 24.0 min of simulated time and made "
-        "100.2 million points. Within 3 mm, the coverage is 56.7 %; within 10 mm, 98.2 %; within 100 mm, 99.4 %. The RMS "
-        "error of the points against the true surface is 1.37 mm. There were no collisions.", body))
+        "On the Boeing 787-10 as placed in the STL, at standard density, the run took 24.2 min of simulated time and made "
+        "100.1 million points. Within 3 mm, the coverage is 57.0 %; within 10 mm, 98.4 %; within 100 mm, 99.5 %. The RMS "
+        "error of the points against the true surface is 1.46 mm. There were no collisions.", body))
     s.append(plain_table([["Test object (random position and heading, quick density)", "Within 3 mm", "Within 10 mm",
                            "Within 100 mm", "RMS", "Time"],
-                          ["Wing panel on stands", "57.8 %", "98.9 %", "99.8 %", "1.51 mm", "7.5 min"],
-                          ["Radome sphere", "45.5 %", "94.7 %", "96.8 %", "1.94 mm", "5.7 min"],
-                          ["Small part, 0.8 m, tilted", "19.7 %", "77.9 %", "93.9 %", "3.52 mm", "4.1 min"],
-                          ["Inlet ring, tilted", "41.3 %", "91.2 %", "94.6 %", "2.62 mm", "6.0 min"],
-                          ["Fuselage section on cradles", "53.5 %", "89.6 %", "92.1 %", "1.39 mm", "12.4 min"],
-                          ["Tail fin", "38.3 %", "85.9 %", "88.2 %", "1.91 mm", "4.2 min"],
-                          ["Rotor blade", "32.3 %", "59.2 %", "72.2 %", "2.21 mm", "8.2 min"],
-                          ["Ground vehicle", "36.6 %", "62.4 %", "70.7 %", "1.80 mm", "6.4 min"]],
+                          ["Wing panel on stands", "64.0 %", "98.8 %", "99.8 %", "2.10 mm", "7.4 min"],
+                          ["Radome sphere", "68.9 %", "95.7 %", "96.8 %", "2.54 mm", "5.7 min"],
+                          ["Small part, 0.8 m, tilted", "70.8 %", "79.1 %", "94.0 %", "2.20 mm", "4.1 min"],
+                          ["Inlet ring, tilted", "48.3 %", "91.5 %", "94.6 %", "3.10 mm", "6.0 min"],
+                          ["Fuselage section on cradles", "53.7 %", "89.7 %", "92.1 %", "1.38 mm", "12.4 min"],
+                          ["Tail fin", "47.4 %", "86.0 %", "88.2 %", "1.89 mm", "5.9 min"],
+                          ["Rotor blade", "36.3 %", "59.4 %", "72.4 %", "2.56 mm", "8.7 min"],
+                          ["Ground vehicle", "53.8 %", "63.0 %", "70.9 %", "2.39 mm", "5.5 min"]],
                          [80 * mm, 22 * mm, 22 * mm, 24 * mm, 18 * mm, 18 * mm]))
     s.append(Spacer(1, 5))
     s.append(Paragraph(
-        "All 8 test objects had no collisions. 4 edge cases were also run: a crate next to the rover dock (the rover "
+        "All 8 test objects had no collisions. 6 edge cases were also run: a crate next to the rover dock (the rover "
         "drives out with no collision), a tower placed into catwalk scanner N2 (N2 is left out, the run completes, and the "
         "collision is recorded), a low part in the corner by the stairs (no collisions; before the lidar was added, the "
         "rover hit it 7 times), and a panel at 3 m with a box hanging under it at 0.6 to 1.1 m, a height a 2-D lidar "
-        "at 0.28 m would not see (no collisions, 99 % within 100 mm).", body))
+        "at 0.28 m would not see (no collisions, 99 % within 100 mm). 2 more cases put ground equipment around the 787: "
+        "a 1.8 m aluminium stepladder under the left wing (the rover kept at least 0.79 m away, no collisions), and a 25 mm "
+        "hydraulic hose lying on the floor from a ground cart to the left main gear. Before the floor check was added, the "
+        "rover drove over that hose 3 times; now the FARO scans and the Ouster mark low items on the floor as no-drive, the "
+        "tyres stay at least 0.73 m from the hose, and the collision check follows each tyre's track, so rolling over "
+        "anything on the floor would be logged.", body))
     s.append(Paragraph("Limits", h2))
     s.append(Paragraph(
         "A face that rests on the floor, or that faces down less than about 0.5 m above it, is not visible from any station. "

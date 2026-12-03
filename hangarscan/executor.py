@@ -123,6 +123,28 @@ def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard
         previews.append((scan_id, sensor_id, t0, t1, sample))
         return w
 
+    floor_pts = []  # low items on the open floor (hoses, cables) seen by the FARO scanners
+
+    def floor_from(world, origin):
+        """FARO points on low items lying on the open floor (up to 15 cm). The height noise of a
+        floor return grows with range (angular noise) and with the beam's steepness (ranging
+        noise), so each return must sit 8 mm plus 4 sigma above the floor; walls, stairs and the
+        dock are excluded, and lone returns are dropped."""
+        w = world[(world[:, 2] > 0.008) & (world[:, 2] < 0.15)]
+        if len(w):
+            v = w - np.asarray(origin)
+            r = np.linalg.norm(v, axis=1)
+            sin_e = np.abs(v[:, 2]) / np.maximum(r, 1e-6)
+            sig = (r * spec["angular_accuracy_arcsec"] * np.pi / 648000.0 * np.sqrt(1 - sin_e ** 2)
+                   + spec["ranging_noise_mm_at_10m"] / 1000.0 * sin_e + 0.0005)
+            w = w[w[:, 2] > 0.008 + 4.0 * sig]
+        if len(w):
+            w = detect.voxel_down(w, 0.02)
+            w = w[hmap.floor_items(w)]
+            w = w[~np.all((w >= dock_box[0]) & (w <= dock_box[1]), axis=1)]
+            w = w[hmap.supported(w)]
+        return w
+
     # ===== Phase 1: fixed scanners localize from targets and run a coarse detection scan (in parallel)
     step_det = np.radians(sc["detect_step_deg"])
     coarse_world = []
@@ -185,6 +207,7 @@ def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard
         dt = nr / rate + spec["scan_overhead_s"]
         t_fixed_end = max(t_fixed_end, t_detect + dt)
         sid = f["spec"]["id"]
+        floor_pts.append(floor_from(f["est"].to_world(pts), f["est"].t))
         keep_scan(sid, sid, f["est"], pts, obj, t_detect, t_detect + dt)
         events.append({"t": round(t_detect, 1), "actor": sid, "event": "fine_scan", "rays": int(nr),
                        "points": int(len(pts)), "step_deg": round(np.degrees(win["step"]), 4),
@@ -200,13 +223,20 @@ def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard
     sensed = sensed[hmap.not_hangar(sensed, 0.1)]
     sensed = sensed[~np.all((sensed >= dock_box[0]) & (sensed <= dock_box[1]), axis=1)]
     grid.add_obstacles(sensed)
+    floor_pts += [floor_from(cw, f["est"].t) for cw, f in zip(coarse_world, fixed)]
+    floor0 = np.concatenate(floor_pts)
+    grid.add_obstacles(floor0, min_z=0.0)
+    if len(floor0):
+        log(f"floor items: {len(floor0):,} points of low items on the floor (hoses, cables) marked as no-drive")
     under = plan.UndersideTargets(obj, rover_hw["scanner_mast_height_m"], fixed_xy=[f["est"].t for f in fixed])
     view_r = 9.0
     body = [("chassis", (-0.5, -0.35, 0.05), (0.5, 0.35, rover_hw["height_m"])),
             ("scanner mast", (-0.12, -0.12, rover_hw["height_m"]), (0.12, 0.12, rover_hw["scanner_mast_height_m"] + 0.15)),
             ("lidar", (0.25, -0.05, rover_hw["height_m"]), (0.35, 0.05, 0.56)),
             ("safety scanner", (0.50, -0.055, 0.16), (0.62, 0.055, 0.24))]
-    checker = CollisionChecker(scene, body)
+    body.append(("wheels", (-rover_hw["wheelbase_m"] / 2 - rover_hw["wheel_diameter_m"] / 2, -rover_hw["width_m"] / 2, 0.03),
+                 (rover_hw["wheelbase_m"] / 2 + rover_hw["wheel_diameter_m"] / 2, rover_hw["width_m"] / 2, rover_hw["wheel_diameter_m"])))
+    checker = CollisionChecker(scene, body, wheels=(rover_hw["wheelbase_m"], rover_hw["track_m"], 0.1))
     ref_cloud = detect.voxel_down(np.concatenate([s[3] for s in scans]), 0.01) if scans else None
 
     # st["xy"], st["yaw"]: where the PIPELINE believes the rover is. The truth adds odometry error.
@@ -222,7 +252,7 @@ def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard
     batteries.update(M1_husky_soc=bat_plat, M1_faro_soc=bat_scan)
     reserve = rover_hw.get("battery_reserve_frac", 0.2)
 
-    def lidar_check(a, yaw, rest):
+    def lidar_check(a, yaw, rest, start=None):
         """3-D lidar frame from where the rover is (truth casts from the true pose, the pipeline
         places the returns at its estimated pose). Anything at rover-body height, including
         overhangs such as an engine nacelle or a wing edge, goes into the floor map; returns
@@ -231,14 +261,22 @@ def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard
         pts_s = lidar3d_scan(scene, true_xy[0], true_xy[1], yaw, lidar, rng)
         if len(pts_s):
             w = pts_s @ rot_z(yaw).T + np.array([a[0], a[1], 0.0])
+            # low returns: the height noise of a floor return is the ranging noise times the sine
+            # of the beam's elevation, so a return counts as a floor item only well above it
+            v = pts_s - np.asarray(lidar["mount_xyz_m"])
+            sz = lidar["ranging_noise_mm"] / 1000.0 * np.abs(v[:, 2]) / np.maximum(np.linalg.norm(v, axis=1), 1e-6)
+            low = w[(w[:, 2] > 0.012 + 4.0 * sz) & (w[:, 2] < 0.15)]
+            if len(low):
+                low = low[hmap.floor_items(low)]
+                low = low[~np.all((low >= dock_box[0]) & (low <= dock_box[1]), axis=1)]
+                grid.add_obstacles(low[hmap.supported(low, r=0.08)], min_z=0.0)
             w = w[hmap.not_hangar(w, 0.15)]
             w = w[~np.all((w >= dock_box[0]) & (w <= dock_box[1]), axis=1)]
             if len(w):
                 grid.add_obstacles(w)
         seg = np.vstack([np.linspace(p, q, max(2, int(np.linalg.norm(np.subtract(q, p)) / 0.05) + 1))
                          for p, q in zip(rest[:-1], rest[1:])])
-        seg = seg[np.linalg.norm(seg - a, axis=1) > 1.2]  # same escape zone the planner allows
-        return bool(grid.free(seg).all()) if len(seg) else True
+        return grid.path_ok(seg, a if start is None else start)  # same rules as the planner
 
     def drive(path):
         """Drive a planned path. The real rover is off its estimated position by the lidar
@@ -247,6 +285,7 @@ def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard
         Returns (length driven, position error at the end, reached the goal)."""
         nonlocal err
         t0 = st["t"]
+        start0 = st["xy"].copy()  # where the plan started: its escape zone is measured from here
         plans.append({"t": round(st["t"], 2), "path": [[round(float(q[0]), 3), round(float(q[1]), 3)] for q in path]})
         done = 0.0
         reached = True
@@ -254,7 +293,7 @@ def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard
             a, b = np.array(a), np.array(b)
             L = np.linalg.norm(b - a)
             yaw = float(np.degrees(np.arctan2(*(b - a)[::-1]))) if L > 1e-6 else st["yaw"]
-            if not lidar_check(a, yaw, [tuple(a)] + [tuple(q) for q in path[i + 1:]]):
+            if not lidar_check(a, yaw, [tuple(a)] + [tuple(q) for q in path[i + 1:]], start0 if i == 0 else None):
                 log(f"M1: lidar sees the way blocked at ({a[0]:.1f}, {a[1]:.1f}); stopping to replan")
                 events.append({"t": round(st["t"], 1), "actor": "M1", "event": "path_blocked", "xy": _r(a)})
                 st["xy"] = a
@@ -269,6 +308,12 @@ def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard
                 if hit:
                     collisions.append({"t": round(st["t"] + turn / rover_hw["turn_rate_deg_s"] + s * L / speed, 2),
                                        "robot": "M1", "part": part, "with": what, "at": _r(p)})
+            pa, pb = a + err, b + err_end  # true tyre tracks along this leg
+            hit, clr, q = checker.check_tyres(pa, pb, yaw)
+            st["min_clear"] = min(st["min_clear"], clr)
+            if hit:
+                collisions.append({"t": round(st["t"] + turn / rover_hw["turn_rate_deg_s"], 2),
+                                   "robot": "M1", "part": "wheel", "with": "object", "at": _r(q)})
             err = err_end
             done += L
             st["t"] += L / speed + turn / rover_hw["turn_rate_deg_s"]
@@ -286,7 +331,7 @@ def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard
             path = grid.astar(st["xy"], dock[:2])
             if path is None:
                 return False
-            if drive(plan.simplify(path, grid))[2]:
+            if drive(plan.simplify(path, grid, st["xy"]))[2]:
                 return True
         return False
 
@@ -332,7 +377,7 @@ def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard
         for k in np.argsort(-score)[:8]:
             path = grid.astar(rover_xy, cands[k])
             if path:
-                best = (k, plan.simplify(path, grid))
+                best = (k, plan.simplify(path, grid, rover_xy))
                 break
         if best is None:
             log(f"rover: no path from {rover_xy.round(1)} to the best stations ({len(cands)} candidates)")
@@ -386,6 +431,8 @@ def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard
         dt = nr / rate + spec["scan_overhead_s"]
         sid = f"M1.{stations_done + 1:02d}"
         world_new = detect.voxel_down(est.to_world(pts), 0.05) if len(pts) else np.zeros((0, 3))
+        if len(pts):
+            grid.add_obstacles(floor_from(est.to_world(pts), est.t), min_z=0.0)
         if len(world_new):
             world_new = world_new[hmap.not_hangar(world_new, 0.1)]
             grid.add_obstacles(world_new)  # what the rover just saw (landing gear, engines) blocks the floor
@@ -418,6 +465,7 @@ def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard
     log("merging scans ...")
     all_pts = np.concatenate([s[3] for s in scans])
     all_tags = np.concatenate([np.full(len(s[3]), s[0], np.uint8) for s in scans])
+    scans.clear()  # the per-scan copies are no longer needed: free them before the merge
     pts, tags = merge.voxel_merge(all_pts, all_tags, voxel)
     del all_pts, all_tags
     ply = out / "scan.ply"

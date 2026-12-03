@@ -12,10 +12,18 @@ from ..common import rot_z
 
 
 class CollisionChecker:
-    def __init__(self, scene, body_parts, grid=0.08):
+    def __init__(self, scene, body_parts, grid=0.08, wheels=None):
         """body_parts: list of (part_name, min_xyz, max_xyz) boxes in the robot frame
-        (x forward, z up, floor at 0)."""
+        (x forward, z up, floor at 0). wheels: (wheelbase_m, track_m, tyre_width_m) for the
+        tyre contact check, which catches anything lying on the floor (hoses, cables)."""
         self.scene = scene
+        self.obj_rc = o3d.t.geometry.RaycastingScene()  # object only: the floor itself is never a contact
+        self.obj_rc.add_triangles(o3d.t.geometry.TriangleMesh.from_legacy(scene.object))
+        self.tyres = None
+        if wheels:
+            wb, tr, w = wheels
+            self.tyres = np.array([(sx * wb / 2, sy * tr / 2 + dy) for sx in (-1, 1) for sy in (-1, 1)
+                                   for dy in (-w / 2, 0.0, w / 2)])
         pts, names = [], []
         for name, lo, hi in body_parts:
             axes = [np.arange(lo[i], hi[i] + 1e-9, grid) for i in range(3)]
@@ -42,6 +50,22 @@ class CollisionChecker:
         i = int(np.argmin(d))
         what = "object" if gid[i] == self.scene.object_id else "hangar"
         return bool(d[i] < tol), float(d[i]), what, str(self.part[i])
+
+    def check_tyres(self, p0, p1, yaw_deg, tol=0.02, step=0.02, z=0.01):
+        """Tyre tracks from floor position p0 to p1: returns (collided, clearance_m, where) for
+        anything of the object lying on the floor under the tyres."""
+        if self.tyres is None:
+            return False, np.inf, None
+        p0, p1 = np.asarray(p0, float)[:2], np.asarray(p1, float)[:2]
+        n = max(2, int(np.linalg.norm(p1 - p0) / step) + 1)
+        centres = np.linspace(p0, p1, n)
+        tyre = self.tyres @ rot_z(yaw_deg)[:2, :2].T
+        q = (centres[:, None, :] + tyre[None]).reshape(-1, 2)
+        q = np.c_[q, np.full(len(q), z)].astype(np.float32)
+        # distance only: an inside/outside test is unreliable on meshes made of overlapping parts
+        d = self.obj_rc.compute_distance(o3d.core.Tensor(q)).numpy()
+        i = int(np.argmin(d))
+        return bool(d[i] < tol), float(d[i]), q[i]
 
 
 def static_object_clearance(scene, points):

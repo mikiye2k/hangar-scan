@@ -85,8 +85,8 @@ A local run writes 3 files to `out/run1/`:
 * `score.json` is how close the scan came to the real object. It's only for
   checking the work; the pipeline never reads it.
 
-Local runs have 3 quality levels: `quick` (15 mm point spacing), `standard` (8 mm,
-runs on a 16 GB laptop) and `high` (5 mm, needs a big machine).
+Local runs have 3 quality levels: `quick` (15 mm point spacing), `standard` (8 mm)
+and `high` (5 mm, needs a big machine).
 
 ## Test results
 

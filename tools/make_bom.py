@@ -131,11 +131,11 @@ def assumptions():
         "The point estimate is the budget price; the range runs from the cheapest credible listing found to the "
         "highest. A line marked <i>estimate</i> or <i>quote required</i> could not be priced from one public listing, so its "
         "note shows how the number was reached. Custom brackets and hangers are priced as bought material plus shop fabrication. "
-        "The FARO scanners are 82% of the total and FARO sells on quote, so a reseller quote is the first call to make; "
-        "secondhand Focus units are the main way to bring the total down.", body))
+        "The FARO scanners are 82% of the total and FARO sells on quote, so a reseller quote is the first step; "
+        "secondhand Focus units are the main way to reduce the total.", body))
     s.append(Paragraph("Technical assumptions", h2))
     s.append(Paragraph(
-        "These points need checking with the vendors and the site before ordering. First, the fine scans use a limited scan area (a window around "
+        "Confirm these points with the vendors and the site before ordering. First, the fine scans use a limited scan area (a window around "
         "the object). The Focus supports a horizontal and vertical scan area in its settings; confirm the step sizes used here "
         "with FARO. Second, the scan time uses 976,000 points per second, about half the datasheet maximum of 2 million, plus "
         "20 s per scan for start-up. Measure the real time per scan at the chosen quality setting. Third, the roof hangers and "
@@ -170,19 +170,17 @@ def writeup():
         "that stops it if a person comes too close or the rover comes too close to an object. 160 coded checkerboard targets on the "
         "walls, surveyed once with a total station, tie every scan to the hangar frame.", body))
     s.append(Paragraph(
-        "The simulation is written in Python on Open3D. The code is split into two packages so the autonomy cannot cheat: a "
-        "simulator package that plays the real world, and an autonomy package that only gets what real instruments would "
+        "The simulation is written in Python on Open3D. The code is split into two packages so the autonomy cannot use information that a real system would not have: a simulator package that models the real world, and an autonomy package that only gets what real instruments would "
         "report. Only the simulator (<font face='Courier'>hangarscan/truth</font>) opens the object STL. In the simulator, "
         "one module casts the sensor rays against the hangar and object meshes from the true poses and adds the "
         "instrument errors; a second module watches for collisions during the run and scores coverage afterwards. The autonomy "
-        "(<font face='Courier'>hangarscan/pipeline</font>) detects the object, localizes each scanner, plans the rover and "
-        "stitches the cloud, and it never sees the object STL or a true pose: only points and target centres in each "
-        "sensor's own frame. A small executor module wires the two together and passes nothing else across. The object stays "
+        "(<font face='Courier'>hangarscan/pipeline</font>) detects the object, localizes each scanner, plans the rover's route and merges the point cloud, and it never sees the object STL or a true pose: only points and target centres in each "
+        "sensor's own frame. A small executor module connects the two and passes nothing else across. The object stays "
         "exactly where the uploaded STL places it in the hangar.", body))
     s.append(Paragraph("Scan strategy", h2))
     s.append(Paragraph(
         "The fixed scanners start together. Each one measures the targets it can see, fits its pose, and makes a fast full-dome "
-        "scan at 0.2 deg. Every return that the published hangar map does not explain is the object; the pipeline clusters these "
+        "scan at 0.2 deg. Every return that does not match the published hangar map belongs to the object; the pipeline clusters these "
         "returns and keeps clusters of 8 voxels or more. A scanner that sees fewer than 4 targets is left out of the run. "
         "Each scanner then scans only the angular window around the object, with the step set for 8 mm point spacing on the "
         "object and at most 10 million points. The fixed scans of the 787 take about 1 min from the start.", body))
@@ -192,8 +190,7 @@ def writeup():
         "direction. An outline cell counts as seen only from a station on its outward side. Cells that already face two or more "
         "fixed scanners at a view angle of 45 deg or less start as seen. The rover selects the station with the most unseen "
         "cells for the time it takes to drive there and scan, drives there on an A* path with 1 m clearance from all sensed surfaces, scans "
-        "a window from -35 to +90 deg elevation, and adds what it sees to its map. Before each leg the lidar looks ahead; if the "
-        "way is blocked, the rover stops and plans again. The plan has a budget of 20 stations or 1 h of rover work. Before each "
+        "a window from -35 to +90 deg elevation, and adds what it sees to its map. Before each drive the lidar checks the path ahead; if the path is blocked, the rover stops and plans again. The plan has a budget of 20 stations or 1 h of rover work. Before each "
         "station the rover checks that it can drive there, scan and return to the dock with a 20 % battery reserve for the Husky "
         "and the FARO; if not, it docks and charges first. In the 787 run the rover made 20 stations and did not need to charge.", body))
     s.append(Paragraph("Position estimation", h2))
@@ -221,10 +218,10 @@ def writeup():
         "The system is brought up on site in 4 steps. (1) Site walk: confirm the mount points "
         "on the catwalk rails and the roof steel, the outlet locations, Wi-Fi coverage at floor level and a clear dock spot "
         "for the rover, and agree lift access and work rules with the facility. (2) Install and survey: mount the scanners, "
-        "hang the targets, and have the survey crew shoot every target centre; keep the survey file under version control. "
+        "hang the targets, and have the survey crew measure every target centre; keep the survey file under version control. "
         "(3) Day-one checks: every scanner must localize from the targets and agree with the survey within 2 mm, and the 6 reference spheres, surveyed with the targets, are scanned and checked before any customer part. (4) Acceptance run on "
         "a customer part with the customer present, reviewing the coverage and the collision log together. Step 3 is repeated "
-        "after any bump to a mount or any change to the walls.", body))
+        "after any impact to a mount or any change to the walls.", body))
     s.append(Paragraph("Test results", h2))
     s.append(Paragraph(
         "On the Boeing 787-10 as placed in the STL, at standard density, the run took 24.2 min of simulated time and made "
@@ -244,7 +241,7 @@ def writeup():
     s.append(Spacer(1, 5))
     s.append(Paragraph(
         "All 8 test objects had no collisions. 6 edge cases were also run: a crate next to the rover dock (the rover "
-        "drives out with no collision), a tower placed into catwalk scanner N2 (N2 is left out, the run completes, and the "
+        "drives out with no collision), a tower that overlaps catwalk scanner N2 (N2 is left out, the run completes, and the "
         "collision is recorded), a low part in the corner by the stairs (no collisions; before the lidar was added, the "
         "rover hit it 7 times), and a panel at 3 m with a box hanging under it at 0.6 to 1.1 m, a height a 2-D lidar "
         "at 0.28 m would not see (no collisions, 99 % within 100 mm). 2 more cases put ground equipment around the 787: "
@@ -256,13 +253,12 @@ def writeup():
     s.append(Paragraph("Limits", h2))
     s.append(Paragraph(
         "A face that rests on the floor, or that faces down less than about 0.5 m above it, is not visible from any station. "
-        "This limits low, flat objects: the rotor blade and the ground vehicle stop at about 70 % within 100 mm. The lower nose "
-        "of the 787 around the nose gear keeps a gap of about 6 % of the nose area. Coverage within 3 mm depends mostly on "
+        "This limits low, flat objects: the rotor blade and the ground vehicle reach only about 70 % within 100 mm. The lower nose "
+        "of the 787 around the nose gear has a gap of about 6 % of the nose area. Coverage within 3 mm depends mostly on "
         "point density; the quick setting gives smaller files but less coverage at 3 mm. The FARO model in the 3-D view is "
         "built to the published dimensions of the scanner and moves on its two real axes (head azimuth and mirror); the Husky "
         "uses Clearpath's official meshes. The Ouster and the SICK are drawn to their published sizes, and their fields of "
-        "view show while the rover drives. Each planned path shows as a dashed line before the rover drives it. No part "
-        "of the system touches the object by plan; any contact is logged as a collision.", body))
+        "view show while the rover drives. Each planned path shows as a dashed line before the rover drives it. The plan never puts any part of the system in contact with the object; any contact is logged as a collision.", body))
     s.append(Paragraph("Where to find each item", h2))
     s.append(plain_table([["Item", "Where"],
                           ["Shareable link", f"{LINK}: upload an STL, live or background mode, download the PLY and the run report"],
@@ -283,8 +279,8 @@ def build():
                  "By using 13 FARO Focus Premium laser scanners mounted high up, on the roof and the catwalks, and 1 that "
                  "rides on a Clearpath Husky A200 rover, the system scans the whole object. The rover uses an Ouster OS0-32 "
                  "lidar to find its way and a SICK nanoScan3 safety scanner to stop for objects and people. Printed targets "
-                 "on the hangar walls let every scanner work out exactly where it is. Prices are in US dollars from public listings, "
-                 "not vendor quotes. The Notes column says why each main part was picked, and the system is described after "
+                 "on the hangar walls let every scanner calculate its exact position. Prices are in US dollars from public listings, "
+                 "not vendor quotes. The Notes column gives the justification for each main part, and the system is described after "
                  "the tables. "
                  f"Date: {date.today().isoformat()}.", body),
              summary(t), Spacer(1, 6), bom_table(), Spacer(1, 10)]

@@ -255,16 +255,25 @@ def writeup():
         "A face that rests on the floor, or that faces down less than about 0.5 m above it, is not visible from any station. "
         "This limits low, flat objects: the rotor blade and the ground vehicle reach only about 70 % within 100 mm. The lower nose "
         "of the 787 around the nose gear has a gap of about 6 % of the nose area. Coverage within 3 mm depends mostly on "
-        "point density; the quick setting gives smaller files but less coverage at 3 mm. The FARO model in the 3-D view is "
-        "built to the published dimensions of the scanner and moves on its two real axes (head azimuth and mirror); the Husky "
-        "uses Clearpath's official meshes. The Ouster and the SICK are drawn to their published sizes, and their fields of "
-        "view show while the rover drives. Each planned path shows as a dashed line before the rover drives it. The plan never puts any part of the system in contact with the object; any contact is logged as a collision.", body))
+        "point density; the quick setting gives smaller files but less coverage at 3 mm.", body))
+    s.append(Paragraph("3-D simulation and collision detection", h2))
+    s.append(Paragraph(
+        "Every robot and sensor in the 3-D view comes from a URDF file in <font face='Courier'>viewer/models</font>. "
+        "The Husky uses Clearpath's official meshes and turns its 4 wheel joints as it drives. The Ouster uses Clearpath's "
+        "official OS1 meshes, which have the same housing as the OS0. The SICK nanoScan3 uses SICK's own STEP file. FARO "
+        "does not publish CAD of the Focus Premium, so its model is built to FARO's published dimensions (230 x 183 x 103 "
+        "mm) and moves on its two real joints, the head and the mirror. Each field of view shows while its sensor records, "
+        "and each planned path shows as a dashed line before the rover drives it. The collision check tests the faces of "
+        "the rover's body every 1.5 cm and its inside every 3 cm, along every drive and through every turn, against the "
+        "object and the hangar structure; the tyre tracks are checked for anything on the floor. Each contact shows in "
+        "the 3-D view and goes in the run log with its time and the parts that touch. The plan never puts any part of the "
+        "system in contact with the object.", body))
     s.append(Paragraph("Where to find each item", h2))
     s.append(plain_table([["Item", "Where"],
                           ["Shareable link", f"{LINK}: upload an STL, live or background mode, download the PLY and the run report"],
                           ["Sensor configuration file", "config/hardware.json in the repository"],
                           ["Local run", "README.md: pip install -r requirements.txt, then python run.py --object &lt;object.stl&gt; --out out/run1"],
-                          ["3-D simulation", "viewer/index.html: models, joints, planned and driven paths, fields of view, targets, collisions, battery"]],
+                          ["3-D simulation", "viewer/index.html, with URDF models in viewer/models: joints, planned and driven paths, fields of view, targets, collisions, battery"]],
                          [55 * mm, 195 * mm]))
     return s
 

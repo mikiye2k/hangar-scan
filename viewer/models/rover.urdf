@@ -1,0 +1,79 @@
+<?xml version="1.0"?>
+<robot name="rover">
+  <material name="husky_yellow"><color rgba="0.949 0.718 0.020 1"/></material>
+  <material name="husky_black"><color rgba="0.106 0.114 0.125 1"/></material>
+  <material name="metal"><color rgba="0.545 0.576 0.612 1"/></material>
+  <material name="faro_body"><color rgba="0.231 0.251 0.282 1"/></material>
+  <material name="faro_blue"><color rgba="0.122 0.435 0.820 1"/></material>
+  <material name="faro_dark"><color rgba="0.082 0.094 0.110 1"/></material>
+  <material name="faro_mirror"><color rgba="0.788 0.839 0.890 1"/></material>
+  <material name="ouster_grey"><color rgba="0.80 0.80 0.80 1"/></material>
+  <material name="sick_yellow"><color rgba="0.957 0.765 0.000 1"/></material>
+  <material name="sick_black"><color rgba="0.13 0.13 0.14 1"/></material>
+  <link name="base_footprint">
+  </link>
+  <link name="base_link">
+    <visual><origin xyz="0 0 0" rpy="0 0 0"/><geometry><mesh filename="husky/base_link.stl"/></geometry><material name="husky_black"/></visual>
+    <visual><origin xyz="0 0 0" rpy="0 0 0"/><geometry><mesh filename="husky/top_chassis.stl"/></geometry><material name="husky_yellow"/></visual>
+    <visual><origin xyz="0 0 0" rpy="0 0 0"/><geometry><mesh filename="husky/user_rail.stl"/></geometry><material name="metal"/></visual>
+    <visual><origin xyz="0 0 -0.0053" rpy="0 0 0"/><geometry><mesh filename="husky/top_plate.stl"/></geometry><material name="metal"/></visual>
+  </link>
+  <joint name="base_joint" type="fixed"><parent link="base_footprint"/><child link="base_link"/><origin xyz="0 0 0.13228" rpy="0 0 0"/></joint>
+  <link name="front_left_wheel">
+    <visual><origin xyz="0 0 0" rpy="0 0 0"/><geometry><mesh filename="husky/wheel.stl"/></geometry><material name="husky_black"/></visual>
+  </link>
+  <joint name="front_left_wheel_joint" type="continuous"><parent link="base_link"/><child link="front_left_wheel"/><origin xyz="0.256 0.2775 0.03282" rpy="0 0 0"/><axis xyz="0 1 0"/></joint>
+  <link name="front_right_wheel">
+    <visual><origin xyz="0 0 0" rpy="0 0 0"/><geometry><mesh filename="husky/wheel.stl"/></geometry><material name="husky_black"/></visual>
+  </link>
+  <joint name="front_right_wheel_joint" type="continuous"><parent link="base_link"/><child link="front_right_wheel"/><origin xyz="0.256 -0.2775 0.03282" rpy="0 0 0"/><axis xyz="0 1 0"/></joint>
+  <link name="rear_left_wheel">
+    <visual><origin xyz="0 0 0" rpy="0 0 0"/><geometry><mesh filename="husky/wheel.stl"/></geometry><material name="husky_black"/></visual>
+  </link>
+  <joint name="rear_left_wheel_joint" type="continuous"><parent link="base_link"/><child link="rear_left_wheel"/><origin xyz="-0.256 0.2775 0.03282" rpy="0 0 0"/><axis xyz="0 1 0"/></joint>
+  <link name="rear_right_wheel">
+    <visual><origin xyz="0 0 0" rpy="0 0 0"/><geometry><mesh filename="husky/wheel.stl"/></geometry><material name="husky_black"/></visual>
+  </link>
+  <joint name="rear_right_wheel_joint" type="continuous"><parent link="base_link"/><child link="rear_right_wheel"/><origin xyz="-0.256 -0.2775 0.03282" rpy="0 0 0"/><axis xyz="0 1 0"/></joint>
+  <link name="scanner_mast">
+    <visual><origin xyz="0 0 0" rpy="0 0 0"/><geometry><box size="0.045 0.045 0.66172"/></geometry><material name="metal"/></visual>
+  </link>
+  <joint name="scanner_mast_joint" type="fixed"><parent link="base_link"/><child link="scanner_mast"/><origin xyz="0 0 0.33186" rpy="0 0 0"/></joint>
+  <link name="faro_base">
+    <visual><origin xyz="0 0 -0.105" rpy="0 0 0"/><geometry><cylinder radius="0.065" length="0.03"/></geometry><material name="faro_dark"/></visual>
+  </link>
+  <link name="faro_head">
+    <visual><origin xyz="0 -0.081 0" rpy="0 0 0"/><geometry><box size="0.103 0.068 0.183"/></geometry><material name="faro_body"/></visual>
+    <visual><origin xyz="0 -0.081 0.06" rpy="0 0 0"/><geometry><box size="0.104 0.069 0.012"/></geometry><material name="faro_blue"/></visual>
+    <visual><origin xyz="0 0.081 0" rpy="0 0 0"/><geometry><box size="0.103 0.068 0.183"/></geometry><material name="faro_body"/></visual>
+    <visual><origin xyz="0 0.081 0.06" rpy="0 0 0"/><geometry><box size="0.104 0.069 0.012"/></geometry><material name="faro_blue"/></visual>
+    <visual><origin xyz="0 0 -0.0765" rpy="0 0 0"/><geometry><box size="0.103 0.23 0.03"/></geometry><material name="faro_body"/></visual>
+    <visual><origin xyz="-0.053 0.081 0.01" rpy="0 0 0"/><geometry><box size="0.004 0.06 0.05"/></geometry><material name="faro_dark"/></visual>
+  </link>
+  <link name="faro_mirror">
+    <visual><origin xyz="0 0 0" rpy="-1.5708 0 0.7854"/><geometry><cylinder radius="0.035" length="0.006"/></geometry><material name="faro_mirror"/></visual>
+    <visual><origin xyz="0 0 0" rpy="-1.5708 0 0"/><geometry><cylinder radius="0.012" length="0.094"/></geometry><material name="faro_dark"/></visual>
+  </link>
+  <joint name="faro_mount" type="fixed"><parent link="base_link"/><child link="faro_base"/><origin xyz="0 0 0.76772" rpy="0 0 0"/></joint>
+  <joint name="faro_pan" type="continuous"><parent link="faro_base"/><child link="faro_head"/><origin xyz="0 0 0" rpy="0 0 0"/><axis xyz="0 0 1"/></joint>
+  <joint name="faro_mirror" type="continuous"><parent link="faro_head"/><child link="faro_mirror"/><origin xyz="0 0 0.01" rpy="0 0 0"/><axis xyz="0 1 0"/></joint>
+  <link name="lidar_post">
+    <visual><origin xyz="0 0 0" rpy="0 0 0"/><geometry><box size="0.04 0.04 0.32972"/></geometry><material name="metal"/></visual>
+  </link>
+  <joint name="lidar_post_joint" type="fixed"><parent link="base_link"/><child link="lidar_post"/><origin xyz="0.3 0 0.16586" rpy="0 0 0"/></joint>
+  <link name="ouster">
+    <visual><origin xyz="0 0 0" rpy="0 0 0"/><geometry><mesh filename="ouster/lidar.stl"/></geometry><material name="ouster_grey"/></visual>
+    <visual><origin xyz="0 0 0" rpy="0 0 0"/><geometry><mesh filename="ouster/halo.stl"/></geometry><material name="husky_black"/></visual>
+  </link>
+  <joint name="ouster_joint" type="fixed"><parent link="base_link"/><child link="ouster"/><origin xyz="0.3 0 0.33072" rpy="0 0 0"/></joint>
+  <link name="sick_nanoscan3">
+    <visual><origin xyz="0 0 0" rpy="0 0 0"/><geometry><mesh filename="sick/nanoscan3_body.stl"/></geometry><material name="sick_black"/></visual>
+    <visual><origin xyz="0 0 0" rpy="0 0 0"/><geometry><mesh filename="sick/nanoscan3_base.stl"/></geometry><material name="sick_yellow"/></visual>
+  </link>
+  <joint name="sick_joint" type="fixed"><parent link="base_link"/><child link="sick_nanoscan3"/><origin xyz="0.535 0 0.06272" rpy="0 0 0"/></joint>
+  <link name="sick_bracket">
+    <visual><origin xyz="0 0 -0.003" rpy="0 0 0"/><geometry><box size="0.15 0.11 0.006"/></geometry><material name="metal"/></visual>
+    <visual><origin xyz="-0.072 0 0.034" rpy="0 0 0"/><geometry><box size="0.006 0.11 0.08"/></geometry><material name="metal"/></visual>
+  </link>
+  <joint name="sick_bracket_joint" type="fixed"><parent link="base_link"/><child link="sick_bracket"/><origin xyz="0.515 0 0.01232" rpy="0 0 0"/></joint>
+</robot>

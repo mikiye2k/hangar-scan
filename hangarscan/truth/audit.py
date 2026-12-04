@@ -11,45 +11,97 @@ from scipy.spatial import cKDTree
 from ..common import rot_z
 
 
+def _axis(lo, hi, step):
+    """Samples from lo to hi inclusive, no more than step apart."""
+    return np.linspace(lo, hi, max(2, int(np.ceil((hi - lo) / step - 1e-9)) + 1))
+
+
+def _grid(lo, hi, step):
+    return np.stack(np.meshgrid(*[_axis(lo[i], hi[i], step) for i in range(3)], indexing="ij"), -1).reshape(-1, 3)
+
+
+def _box_surface(lo, hi, step):
+    """Points on the 6 faces of a box, no more than step apart."""
+    lo, hi = np.asarray(lo, float), np.asarray(hi, float)
+    out = []
+    for ax in range(3):
+        u, v = [a for a in range(3) if a != ax]
+        U, V = np.meshgrid(_axis(lo[u], hi[u], step), _axis(lo[v], hi[v], step), indexing="ij")
+        for c in (lo[ax], hi[ax]):
+            f = np.empty((U.size, 3))
+            f[:, ax], f[:, u], f[:, v] = c, U.ravel(), V.ravel()
+            out.append(f)
+    return np.concatenate(out)
+
+
 class CollisionChecker:
-    def __init__(self, scene, body_parts, grid=0.08, wheels=None):
+    """Contact between the rover and the object or the hangar structure.
+
+    Each body part is a box. Coarse points (8 cm) give the clearance and rule out contact
+    quickly. When something is close, the box is checked densely: its faces every 1.5 cm
+    (contact within tol) and its inside every 3 cm (anything inside the body), so a thin
+    pole or rail cannot slip between the sample points."""
+
+    COARSE, FACE, INNER, INSET = 0.08, 0.015, 0.03, 0.015
+
+    def __init__(self, scene, body_parts, grid=None, wheels=None):
         """body_parts: list of (part_name, min_xyz, max_xyz) boxes in the robot frame
         (x forward, z up, floor at 0). wheels: (wheelbase_m, track_m, tyre_width_m) for the
         tyre contact check, which catches anything lying on the floor (hoses, cables)."""
         self.scene = scene
         self.obj_rc = o3d.t.geometry.RaycastingScene()  # object only: the floor itself is never a contact
         self.obj_rc.add_triangles(o3d.t.geometry.TriangleMesh.from_legacy(scene.object))
+        # object + hangar without its floor (the wheels stand on the floor; it is not an obstacle)
+        h = scene.hangar
+        v, t = np.asarray(h.vertices), np.asarray(h.triangles)
+        keep = ~np.all(v[t][:, :, 2] <= scene.site["hangar"]["floor_z"] + 0.01, axis=1)
+        walls = o3d.geometry.TriangleMesh(h.vertices, o3d.utility.Vector3iVector(t[keep]))
+        self.rc = o3d.t.geometry.RaycastingScene()
+        self.hangar_id = self.rc.add_triangles(o3d.t.geometry.TriangleMesh.from_legacy(walls))
+        self.object_id = self.rc.add_triangles(o3d.t.geometry.TriangleMesh.from_legacy(scene.object))
         self.tyres = None
         if wheels:
             wb, tr, w = wheels
             self.tyres = np.array([(sx * wb / 2, sy * tr / 2 + dy) for sx in (-1, 1) for sy in (-1, 1)
                                    for dy in (-w / 2, 0.0, w / 2)])
-        pts, names = [], []
+        self.parts = []
         for name, lo, hi in body_parts:
-            axes = [np.arange(lo[i], hi[i] + 1e-9, grid) for i in range(3)]
-            g = np.stack(np.meshgrid(*axes, indexing="ij"), -1).reshape(-1, 3)
-            pts.append(g)
-            names += [name] * len(g)
-        self.body = np.concatenate(pts)
-        self.part = np.array(names)
+            lo, hi = np.asarray(lo, float), np.asarray(hi, float)
+            inner = _grid(lo + self.INSET, hi - self.INSET, self.INNER) if np.all(hi - lo > 2 * self.INSET) \
+                else np.zeros((0, 3))
+            self.parts.append((name, _grid(lo, hi, self.COARSE), _box_surface(lo, hi, self.FACE), inner))
+        # any point in a coarse cell is within half its diagonal of a sample
+        self.coarse_reach = self.COARSE * np.sqrt(3) / 2
+        self.inner_reach = self.INNER * np.sqrt(3) / 2
 
     def _closest(self, p):
-        ans = self.scene.rc.compute_closest_points(o3d.core.Tensor(np.asarray(p, np.float32)))
-        cp = ans["points"].numpy()
-        gid = ans["geometry_ids"].numpy()
-        d = np.linalg.norm(cp - p, axis=1)
-        # the floor the wheels stand on is not an obstacle: ignore it for clearance and contact
-        on_floor = (gid == self.scene.hangar_id) & (cp[:, 2] <= self.scene.site["hangar"]["floor_z"] + 0.01)
-        d[on_floor] = np.inf
-        return d, gid
+        ans = self.rc.compute_closest_points(o3d.core.Tensor(np.asarray(p, np.float32)))
+        d = np.linalg.norm(ans["points"].numpy() - p, axis=1)
+        return d, ans["geometry_ids"].numpy()
 
     def check(self, x, y, yaw_deg, tol=0.02):
         """Returns (collided, clearance_m, what_was_hit, robot_part) for the robot at a floor pose."""
-        p = self.body @ rot_z(yaw_deg).T + np.array([x, y, 0.0])
-        d, gid = self._closest(p)
-        i = int(np.argmin(d))
-        what = "object" if gid[i] == self.scene.object_id else "hangar"
-        return bool(d[i] < tol), float(d[i]), what, str(self.part[i])
+        R, o = rot_z(yaw_deg).T, np.array([x, y, 0.0])
+        best = (False, np.inf, "hangar", "")
+        for name, coarse, face, inner in self.parts:
+            d, gid = self._closest(coarse @ R + o)
+            i = int(np.argmin(d))
+            if d[i] > self.coarse_reach + tol:  # nothing can be inside this part or within tol of it
+                if d[i] < best[1] and not best[0]:
+                    best = (False, float(d[i]), "object" if gid[i] == self.object_id else "hangar", name)
+                continue
+            df, gf = self._closest(face @ R + o)
+            j = int(np.argmin(df))
+            hit, clr, g = bool(df[j] < tol), float(df[j]), gf[j]
+            if len(inner):
+                di, gi = self._closest(inner @ R + o)
+                k = int(np.argmin(di))
+                if di[k] < self.inner_reach:  # something is inside the body
+                    hit, clr, g = True, 0.0, gi[k]
+            what = "object" if g == self.object_id else "hangar"
+            if (hit and not best[0]) or (hit == best[0] and clr < best[1]):
+                best = (hit, clr, what, name)
+        return best
 
     def check_tyres(self, p0, p1, yaw_deg, tol=0.02, step=0.02, z=0.01):
         """Tyre tracks from floor position p0 to p1: returns (collided, clearance_m, where) for

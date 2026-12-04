@@ -233,7 +233,7 @@ def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard
     body = [("chassis", (-0.5, -0.35, 0.05), (0.5, 0.35, rover_hw["height_m"])),
             ("scanner mast", (-0.12, -0.12, rover_hw["height_m"]), (0.12, 0.12, rover_hw["scanner_mast_height_m"] + 0.15)),
             ("lidar", (0.25, -0.05, rover_hw["height_m"]), (0.35, 0.05, 0.56)),
-            ("safety scanner", (0.50, -0.055, 0.16), (0.62, 0.055, 0.24))]
+            ("safety scanner", (0.48, -0.054, 0.14), (0.59, 0.054, 0.23))]
     body.append(("wheels", (-rover_hw["wheelbase_m"] / 2 - rover_hw["wheel_diameter_m"] / 2, -rover_hw["width_m"] / 2, 0.03),
                  (rover_hw["wheelbase_m"] / 2 + rover_hw["wheel_diameter_m"] / 2, rover_hw["width_m"] / 2, rover_hw["wheel_diameter_m"])))
     checker = CollisionChecker(scene, body, wheels=(rover_hw["wheelbase_m"], rover_hw["track_m"], 0.1))
@@ -299,7 +299,16 @@ def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard
                 st["xy"] = a
                 reached = False
                 break
-            turn = abs((yaw - st["yaw"] + 180) % 360 - 180)
+            dyaw = (yaw - st["yaw"] + 180) % 360 - 180
+            turn = abs(dyaw)
+            # the corners of the body sweep an arc while the rover turns on the spot
+            for f in np.linspace(0, 1, max(2, int(turn / 10) + 1))[1:-1]:
+                p = a + err
+                hit, clr, what, part = checker.check(p[0], p[1], st["yaw"] + f * dyaw)
+                st["min_clear"] = min(st["min_clear"], clr)
+                if hit:
+                    collisions.append({"t": round(st["t"] + f * turn / rover_hw["turn_rate_deg_s"], 2),
+                                       "robot": "M1", "part": part, "with": what, "at": _r(p)})
             err_end = rng.normal(0, loc_sigma, 2)
             for s in np.linspace(0, 1, max(2, int(L / 0.25) + 1)):
                 p = a + s * (b - a) + err + s * (err_end - err)

@@ -67,7 +67,8 @@
     <label><input type="checkbox" id="tTargets" checked> Targets</label>
     <label><input type="checkbox" id="tPts" checked> Point cloud</label>
     <label><input type="checkbox" id="tPath" checked> Rover path</label>
-    <label><input type="checkbox" id="tLabels" checked> Labels</label>
+    <label><input type="checkbox" id="tLabels" checked> Labels</label><br>
+    <label><input type="checkbox" id="tBig"> Enlarge fixed scanners 3x</label>
   </div>
 </div>
 
@@ -90,7 +91,6 @@ import { STLLoader } from "three/addons/loaders/STLLoader.js";
 const params = new URLSearchParams(location.search);
 const RUN = params.get("run") || "../out/demo";
 const HANGAR = params.get("hangar") || "../data/hangar.stl";
-const MODELS = "models/husky/";
 
 // ---------- renderer / scene ----------
 const canvas = document.getElementById("c");
@@ -117,41 +117,56 @@ const m4 = pose => { const R = pose.R, t = pose.t; return new THREE.Matrix4().se
   R[0][0], R[0][1], R[0][2], t[0], R[1][0], R[1][1], R[1][2], t[1], R[2][0], R[2][1], R[2][2], t[2], 0, 0, 0, 1); };
 const fmt = s => { s = Math.max(0, s); const m = Math.floor(s / 60), r = Math.floor(s % 60); return `${m}:${String(r).padStart(2, "0")}`; };
 
-// ---------- FARO Focus Premium model (real proportions: 230 x 183 x 103 mm, rotating mirror head) ----------
-const faroMat = { body: new THREE.MeshStandardMaterial({ color: 0x3b4048, metalness: 0.3, roughness: 0.6 }),
-  trim: new THREE.MeshStandardMaterial({ color: 0x1f6fd1, metalness: 0.2, roughness: 0.5 }),
-  dark: new THREE.MeshStandardMaterial({ color: 0x15181c, roughness: 0.8 }),
-  mirror: new THREE.MeshStandardMaterial({ color: 0xc9d6e3, metalness: 1.0, roughness: 0.08 }) };
-function makeFaro(scale = 1) {
-  // frame: z up = instrument vertical axis, x = scan direction at azimuth 0
-  const g = new THREE.Group();
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.03, 32), faroMat.dark);
-  base.rotation.x = Math.PI / 2; base.position.z = -0.105; g.add(base);
-  const head = new THREE.Group(); g.add(head);          // rotates about z (azimuth)
-  const sideGeo = new THREE.BoxGeometry(0.103, 0.068, 0.183);
-  for (const s of [-1, 1]) {
-    const side = new THREE.Mesh(sideGeo, faroMat.body); side.position.set(0, s * 0.081, 0); head.add(side);
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.104, 0.069, 0.012), faroMat.trim);
-    stripe.position.set(0, s * 0.081, 0.06); head.add(stripe);
+// ---------- URDF robot models: links, joints and meshes (viewer/models/*.urdf, written by tools/make_urdf.py) ----------
+const geoCache = {};
+const loadGeo = url => geoCache[url] ||= loadSTL(url).then(g => { g.computeVertexNormals(); return g; });
+const urdfText = {};
+async function loadURDF(url) {
+  const base = url.slice(0, url.lastIndexOf("/") + 1);
+  urdfText[url] ||= fetch(url).then(r => r.text());
+  const robot = new DOMParser().parseFromString(await urdfText[url], "application/xml").documentElement;
+  const num = (s, n) => (s || Array(n).fill("0").join(" ")).trim().split(/\s+/).map(Number);
+  const colors = {}, mats = {};
+  for (const m of robot.querySelectorAll(":scope > material")) colors[m.getAttribute("name")] = num(m.querySelector("color").getAttribute("rgba"), 4);
+  const mat = n => mats[n] ||= new THREE.MeshStandardMaterial({ color: new THREE.Color(...colors[n].slice(0, 3)),
+    metalness: /mirror|metal/.test(n) ? 0.7 : 0.2, roughness: /mirror/.test(n) ? 0.1 : 0.6 });
+  // URDF origin: xyz, then rpy = Rz(yaw) Ry(pitch) Rx(roll), which is three.js Euler order "ZYX"
+  const place = (o, el) => { const xyz = num(el?.getAttribute("xyz"), 3), rpy = num(el?.getAttribute("rpy"), 3);
+    o.position.set(...xyz); o.quaternion.setFromEuler(new THREE.Euler(rpy[0], rpy[1], rpy[2], "ZYX")); };
+  const links = {}, pending = [];
+  for (const l of robot.querySelectorAll(":scope > link")) {
+    const g = new THREE.Group(); g.name = l.getAttribute("name"); links[g.name] = g;
+    for (const v of l.querySelectorAll(":scope > visual")) {
+      const h = new THREE.Group(); place(h, v.querySelector("origin")); g.add(h);
+      const geom = v.querySelector("geometry").firstElementChild, m = mat(v.querySelector("material").getAttribute("name"));
+      if (geom.tagName === "mesh") pending.push(loadGeo(base + geom.getAttribute("filename")).then(gg => h.add(new THREE.Mesh(gg, m))));
+      else if (geom.tagName === "box") h.add(new THREE.Mesh(new THREE.BoxGeometry(...num(geom.getAttribute("size"), 3)), m));
+      else if (geom.tagName === "cylinder") {   // URDF cylinders run along z, three.js ones along y
+        const r = +geom.getAttribute("radius"), c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, +geom.getAttribute("length"), 32), m);
+        c.rotation.x = Math.PI / 2; h.add(c);
+      }
+    }
   }
-  const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.103, 0.23, 0.03), faroMat.body);
-  bridge.position.z = -0.0765; head.add(bridge);
-  const display = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.06, 0.05), faroMat.dark);
-  display.position.set(-0.053, 0.081, 0.01); head.add(display);
-  const mirror = new THREE.Group(); mirror.position.z = 0.01; head.add(mirror);  // spins about y (elevation)
-  const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.006, 32), faroMat.mirror);
-  disc.rotation.z = Math.PI / 4; mirror.add(disc);
-  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.094, 16), faroMat.dark); mirror.add(hub);
-  g.scale.setScalar(scale);
-  g.userData = { head, mirror };
+  const joints = {}, isChild = new Set();
+  for (const j of robot.querySelectorAll(":scope > joint")) {
+    const parent = links[j.querySelector("parent").getAttribute("link")], child = links[j.querySelector("child").getAttribute("link")];
+    const origin = new THREE.Group(); place(origin, j.querySelector("origin")); parent.add(origin);
+    const motion = new THREE.Group(); origin.add(motion); motion.add(child); isChild.add(child.name);
+    joints[j.getAttribute("name")] = motion;   // a joint moves by rotating this group about its axis (x, y or z)
+  }
+  await Promise.all(pending);
+  return { root: Object.values(links).find(l => !isChild.has(l.name)), joints };
+}
+// FARO Focus Premium (230 x 183 x 103 mm): pan joint turns the head about z, mirror joint spins about y
+async function makeFaro() {
+  const f = await loadURDF("models/faro_focus.urdf");
+  const g = new THREE.Group(); g.add(f.root);
+  g.userData = { head: f.joints.pan, mirror: f.joints.mirror, model: f.root };
   return g;
 }
 
 // ---------- loading: static models first, then the run log (polled while the run is live) ----------
-const [hangarGeo, huskyParts] = await Promise.all([
-  loadSTL(HANGAR),
-  Promise.all(["base_link", "top_chassis", "user_rail", "top_plate", "wheel"].map(n => loadSTL(MODELS + n + ".stl")))
-]);
+const hangarGeo = await loadSTL(HANGAR);
 async function fetchLog() {
   try { const r = await fetch(`${RUN}/run_log.json?t=${Date.now()}`, { cache: "no-store" }); return r.ok ? await r.json() : null; }
   catch { return null; }
@@ -198,17 +213,16 @@ function label(text, color) {
 const labels = new THREE.Group(); scene.add(labels);
 
 // fixed scanners + their mounts
+const mountMat = new THREE.MeshStandardMaterial({ color: 0x15181c, roughness: 0.8 });
 const fixed = {};
 for (const f of log.fixed_scanners) {
-  const g = makeFaro(3.0);                      // real model, drawn 3x so it reads at hangar scale
+  const g = await makeFaro();                   // URDF model at real size ("Enlarge scanners" draws it 3x)
   g.matrixAutoUpdate = false; g.matrix.copy(m4(f.pose)); scene.add(g);
   const col = SENSOR_COLOR(f.id);
-  const halo = new THREE.Mesh(new THREE.SphereGeometry(0.75, 24, 12), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.25, depthWrite: false }));
-  halo.position.set(...f.pose.t); scene.add(halo);
   const lb = label(f.id, col); lb.position.set(f.pose.t[0], f.pose.t[1], f.pose.t[2] + (f.inverted ? -1.6 : 1.6)); labels.add(lb);
   const p = f.pose.t; let mount;
-  if (f.inverted) { mount = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 31 - p[2] - 0.2, 12), faroMat.dark); mount.rotation.x = Math.PI / 2; mount.position.set(p[0], p[1], (31 + p[2]) / 2 + 0.1); }
-  else { mount = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 1.2), faroMat.dark); mount.position.set(p[0], p[1], p[2] - 0.75); }
+  if (f.inverted) { mount = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 31 - p[2] - 0.2, 12), mountMat); mount.rotation.x = Math.PI / 2; mount.position.set(p[0], p[1], (31 + p[2]) / 2 + 0.1); }
+  else { mount = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 1.2), mountMat); mount.position.set(p[0], p[1], p[2] - 0.75); }
   scene.add(mount);
   fixed[f.id] = { obj: g, pose: f.pose };
 }
@@ -233,36 +247,14 @@ const domes = Object.values(fixed).map(f => { const d = new THREE.Mesh(new THREE
   d.position.set(...f.pose.t); d.visible = false; scene.add(d); return d; });
 
 // ---------- rover: Clearpath Husky A200 (official meshes) + mast + FARO ----------
-const [baseG, chassisG, railG, plateG, wheelG] = huskyParts;
-const yellow = new THREE.MeshStandardMaterial({ color: 0xf2b705, roughness: 0.5 });
-const black = new THREE.MeshStandardMaterial({ color: 0x1b1d20, roughness: 0.7 });
-const grey = new THREE.MeshStandardMaterial({ color: 0x8b939c, metalness: 0.6, roughness: 0.4 });
-const rover = new THREE.Group(); scene.add(rover);
-const body = new THREE.Group(); body.position.z = 0.13228; rover.add(body);   // base_link height above floor (URDF)
-body.add(new THREE.Mesh(baseG, black)); body.add(new THREE.Mesh(chassisG, yellow)); body.add(new THREE.Mesh(railG, grey));
-railG.computeBoundingBox(); const plateZ = railG.boundingBox.max.z;
-const plate = new THREE.Mesh(plateG, grey); plate.position.z = plateZ - 0.0063; body.add(plate);
-const wheels = [];
-for (const [x, y] of [[0.256, 0.2775], [0.256, -0.2775], [-0.256, 0.2775], [-0.256, -0.2775]]) {
-  const w = new THREE.Mesh(wheelG, black); w.position.set(x, y, 0.03282); body.add(w); wheels.push(w);
-}
-const mastH = 0.90 - 0.105 - (0.13228 + plateZ);
-const mast = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.045, mastH), grey); mast.position.z = 0.13228 + plateZ + mastH / 2; rover.add(mast);
-const roverFaro = makeFaro(1.0); roverFaro.position.z = 0.90; rover.add(roverFaro);
-// Ouster OS0-32 3-D lidar at its config mount (0.30, 0, 0.50): approx. 87 mm dia x 74 mm puck on a short post
-const lidarPost = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 0.50 - 0.037 - (0.13228 + plateZ)), grey);
-lidarPost.position.set(0.30, 0, (0.13228 + plateZ + 0.50 - 0.037) / 2); rover.add(lidarPost);
-const ouster = new THREE.Mesh(new THREE.CylinderGeometry(0.0435, 0.0435, 0.074, 32), black);
-ouster.rotation.x = Math.PI / 2; ouster.position.set(0.30, 0, 0.50); rover.add(ouster);
-const ousterCap = new THREE.Mesh(new THREE.CylinderGeometry(0.0435, 0.0435, 0.012, 32), grey);
-ousterCap.rotation.x = Math.PI / 2; ousterCap.position.set(0.30, 0, 0.543); rover.add(ousterCap);
-// SICK nanoScan3 safety scanner on the front bumper: 106.6 W x 80 H x ~95 D mm housing (SICK datasheet) with its round optics cover
-const sickBody = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.1066, 0.080), yellow); sickBody.position.set(0.53, 0, 0.20); rover.add(sickBody);
-const sickWin = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.050, 32), black); sickWin.rotation.x = Math.PI / 2; sickWin.position.set(0.58, 0, 0.195); rover.add(sickWin);
+const roverModel = await loadURDF("models/rover.urdf");   // Husky A200 + mast + FARO + Ouster OS0-32 + SICK nanoScan3
+const rover = new THREE.Group(); scene.add(rover); rover.add(roverModel.root);
+const wheels = ["front_left", "front_right", "rear_left", "rear_right"].map(n => roverModel.joints[`${n}_wheel_joint`]);
+const roverFaro = { userData: { head: roverModel.joints.faro_pan, mirror: roverModel.joints.faro_mirror } };
 // lidar fields of view, shown while the rover drives (both lidars run all the time; drawn to 3 m so the scene stays readable)
 const lidarFov = []; {
   const o = fovWedge([0, 360, -45, 45], 0x5fd0c5, 3.0); o.matrixAutoUpdate = true; o.position.set(0.30, 0, 0.50); rover.add(o); lidarFov.push(o);
-  const s = fovWedge([-137.5, 137.5, -0.6, 0.6], 0x5fd0c5, 3.0); s.matrixAutoUpdate = true; s.position.set(0.58, 0, 0.195); rover.add(s); lidarFov.push(s);
+  const s = fovWedge([-137.5, 137.5, -0.6, 0.6], 0x5fd0c5, 3.0); s.matrixAutoUpdate = true; s.position.set(0.535, 0, 0.195); rover.add(s); lidarFov.push(s);
 }
 const roverLabel = label("M1", 0xff4d6d); roverLabel.position.z = 2.2; rover.add(roverLabel);
 const dk = log.dock || [-35, -31, 0]; rover.position.set(dk[0], dk[1], 0);
@@ -348,7 +340,8 @@ slider.oninput = () => { t = slider.value / 1000 * T; shownEv = -1; };
 const vis = (id, objs) => { const el = document.getElementById(id); el.onchange = () => objs().forEach(o => o.visible = el.checked); return el; };
 vis("tHangar", () => [hangar, edges]);
 document.getElementById("tRoof").onchange = e => { const cp = e.target.checked ? [roofClip] : []; hangarMat.clippingPlanes = cp; edges.material.clippingPlanes = cp; hangarMat.needsUpdate = edges.material.needsUpdate = true; };
-vis("tTargets", () => [targets]); vis("tPath", () => [path, ...stationMarks]); vis("tLabels", () => [labels, roverLabel]);
+vis("tTargets", () => [targets]);
+document.getElementById("tBig").onchange = e => Object.values(fixed).forEach(f => f.obj.userData.model.scale.setScalar(e.target.checked ? 3 : 1)); vis("tPath", () => [path, ...stationMarks]); vis("tLabels", () => [labels, roverLabel]);
 let follow = false;
 document.getElementById("camOver").onclick = () => { follow = false; camera.position.set(-70, -85, 60); controls.target.set(0, 0, 6); };
 document.getElementById("camRover").onclick = () => { follow = true; };

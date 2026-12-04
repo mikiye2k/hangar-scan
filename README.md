@@ -184,16 +184,36 @@ Then open http://localhost:7860.
 
 ## 3D viewer
 
-`viewer/index.html` replays any run. It shows the Husky using Clearpath's official
-3D models (BSD-3 license, from github.com/husky/husky), and the FARO built to its
-published dimensions with both moving parts: the rotating head and the spinning
-mirror. It also shows the mounts, the wall targets, the area each scanner covers
+`viewer/index.html` replays any run. Every robot and sensor comes from a URDF file in
+`viewer/models/`, written by `tools/make_urdf.py`:
+
+| Model | Source | Joints |
+|---|---|---|
+| Clearpath Husky A200 | Clearpath's official meshes (BSD-3, github.com/husky/husky) | 4 wheels |
+| Ouster OS0-32 | Clearpath's official Ouster meshes (BSD-3, clearpath_sensors_description); the OS1 mesh, which has the same housing as the OS0 | fixed |
+| SICK nanoScan3 | SICK's STEP file for part 1100334, converted with `tools/convert_cad.py` | fixed |
+| FARO Focus Premium | Built to FARO's published dimensions (230 × 183 × 103 mm); FARO does not publish CAD of the scanner | head and mirror |
+
+The viewer also shows the mounts, the wall targets, the area each scanner covers
 while it scans, the rover lidars' fields of view while it drives, the rover's
 planned path (dashed) and driven path, the battery levels and any collisions.
+
+## Collision detection
+
+The rover's body is checked against the object and the hangar structure along every
+drive and through every turn: its faces every 1.5 cm and its inside every 3 cm, so a
+thin pole or rail cannot slip between the test points. The tyre tracks are checked
+for anything lying on the floor, and every installed scanner and mount is checked
+against the object at the start. Each contact shows in the 3D view as a red marker
+and a COLLISION line, and goes in `run_log.json` with its time, the robot, the part
+and what it touched. The tests are in `tests/test_collision.py`
+(`python -m tests.test_collision`).
 
 ## Built with
 
 * [Open3D](https://www.open3d.org/) for the ray casting, point clouds and registration.
 * [three.js](https://threejs.org/) for the 3D viewer.
 * [Clearpath Robotics Husky models](https://github.com/husky/husky) (BSD-3) for the rover in the 3D viewer.
+* [Clearpath sensor models](https://github.com/clearpathrobotics/clearpath_common) (BSD-3) for the Ouster lidar.
+* SICK's CAD data for the nanoScan3.
 * [Modal](https://modal.com/) for hosting the live demo.

@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<robot name="faro_focus">
+  <material name="husky_yellow"><color rgba="0.949 0.718 0.020 1"/></material>
+  <material name="husky_black"><color rgba="0.106 0.114 0.125 1"/></material>
+  <material name="metal"><color rgba="0.545 0.576 0.612 1"/></material>
+  <material name="faro_body"><color rgba="0.231 0.251 0.282 1"/></material>
+  <material name="faro_blue"><color rgba="0.122 0.435 0.820 1"/></material>
+  <material name="faro_dark"><color rgba="0.082 0.094 0.110 1"/></material>
+  <material name="faro_mirror"><color rgba="0.788 0.839 0.890 1"/></material>
+  <material name="ouster_grey"><color rgba="0.80 0.80 0.80 1"/></material>
+  <material name="sick_yellow"><color rgba="0.957 0.765 0.000 1"/></material>
+  <material name="sick_black"><color rgba="0.13 0.13 0.14 1"/></material>
+  <link name="world">
+  </link>
+  <link name="base">
+    <visual><origin xyz="0 0 -0.105" rpy="0 0 0"/><geometry><cylinder radius="0.065" length="0.03"/></geometry><material name="faro_dark"/></visual>
+  </link>
+  <link name="head">
+    <visual><origin xyz="0 -0.081 0" rpy="0 0 0"/><geometry><box size="0.103 0.068 0.183"/></geometry><material name="faro_body"/></visual>
+    <visual><origin xyz="0 -0.081 0.06" rpy="0 0 0"/><geometry><box size="0.104 0.069 0.012"/></geometry><material name="faro_blue"/></visual>
+    <visual><origin xyz="0 0.081 0" rpy="0 0 0"/><geometry><box size="0.103 0.068 0.183"/></geometry><material name="faro_body"/></visual>
+    <visual><origin xyz="0 0.081 0.06" rpy="0 0 0"/><geometry><box size="0.104 0.069 0.012"/></geometry><material name="faro_blue"/></visual>
+    <visual><origin xyz="0 0 -0.0765" rpy="0 0 0"/><geometry><box size="0.103 0.23 0.03"/></geometry><material name="faro_body"/></visual>
+    <visual><origin xyz="-0.053 0.081 0.01" rpy="0 0 0"/><geometry><box size="0.004 0.06 0.05"/></geometry><material name="faro_dark"/></visual>
+  </link>
+  <link name="mirror">
+    <visual><origin xyz="0 0 0" rpy="-1.5708 0 0.7854"/><geometry><cylinder radius="0.035" length="0.006"/></geometry><material name="faro_mirror"/></visual>
+    <visual><origin xyz="0 0 0" rpy="-1.5708 0 0"/><geometry><cylinder radius="0.012" length="0.094"/></geometry><material name="faro_dark"/></visual>
+  </link>
+  <joint name="mount" type="fixed"><parent link="world"/><child link="base"/><origin xyz="0 0 0" rpy="0 0 0"/></joint>
+  <joint name="pan" type="continuous"><parent link="base"/><child link="head"/><origin xyz="0 0 0" rpy="0 0 0"/><axis xyz="0 0 1"/></joint>
+  <joint name="mirror" type="continuous"><parent link="head"/><child link="mirror"/><origin xyz="0 0 0.01" rpy="0 0 0"/><axis xyz="0 1 0"/></joint>
+</robot>

@@ -185,13 +185,14 @@ def job_status(jid: str, since: int = 0):
     return job | {"queue_ahead": ahead, "log": log[since:], "log_len": len(log), "files": files}
 
 
-@app.get("/", response_class=HTMLResponse)
-@app.get("/job/{jid}", response_class=HTMLResponse)
+# HEAD too: link checkers and link previews ask HEAD before GET
+@app.api_route("/", methods=["GET", "HEAD"], response_class=HTMLResponse)
+@app.api_route("/job/{jid}", methods=["GET", "HEAD"], response_class=HTMLResponse)
 def page(jid: str = ""):
     return (ROOT / "web" / "index.html").read_text(encoding="utf-8")
 
 
-@app.get("/data/hangar.stl")
+@app.api_route("/data/hangar.stl", methods=["GET", "HEAD"])
 def hangar_stl():
     return FileResponse(HANGAR)
 

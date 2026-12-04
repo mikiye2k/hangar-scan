@@ -4,6 +4,7 @@
 Husky rover find it without help, scan all of it and merge the scans into one point cloud.**
 
 [Live demo](https://mikiye2k--hangar-scan-web.us-east.modal.run) •
+[Demo video](docs/demo.mp4) •
 [BOM and write-up](docs/BOM_and_writeup.pdf) •
 [Quick start](#run-locally) •
 [Results](#test-results) •

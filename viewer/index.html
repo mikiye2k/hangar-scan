@@ -16,6 +16,8 @@
   #log div { padding:2px 0; border-bottom:1px solid #222830; }
   #log .t { color:var(--accent); font-variant-numeric:tabular-nums; margin-right:6px; }
   #log .col { color:#ff5b5b; font-weight:600; }
+  #log .colrow { cursor:pointer; background:#ff2a2a1a; } #log .colrow:hover { background:#ff2a2a33; }
+  #ncol.has { color:#ff5b5b; font-weight:700; cursor:pointer; text-decoration:underline; }
   #bar { left:12px; right:12px; bottom:12px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
   #bar input[type=range] { flex:1; min-width:200px; accent-color:var(--accent); }
   button,select { background:#232a33; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:5px 10px; cursor:pointer; font:inherit; }
@@ -220,11 +222,11 @@ for (const p of log.targets) {
   targets.add(m);
 }
 
-function label(text, color) {
-  const c = document.createElement("canvas"); c.width = 128; c.height = 48; const x = c.getContext("2d");
-  x.fillStyle = "rgba(15,18,22,0.85)"; x.fillRect(0, 0, 128, 48);
-  x.strokeStyle = "#" + color.toString(16).padStart(6, "0"); x.lineWidth = 4; x.strokeRect(2, 2, 124, 44);
-  x.fillStyle = "#fff"; x.font = "bold 28px system-ui"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(text, 64, 25);
+function label(text, color, w = 128) {
+  const c = document.createElement("canvas"); c.width = w; c.height = 48; const x = c.getContext("2d");
+  x.fillStyle = "rgba(15,18,22,0.85)"; x.fillRect(0, 0, w, 48);
+  x.strokeStyle = "#" + color.toString(16).padStart(6, "0"); x.lineWidth = 4; x.strokeRect(2, 2, w - 4, 44);
+  x.fillStyle = "#fff"; x.font = "bold 28px system-ui"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(text, w / 2, 25);
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false }));
   s.scale.set(2.4, 0.9, 1); return s;
 }
@@ -282,7 +284,7 @@ let plans = [], shownPlan = -2;
 
 // ---------- dynamic content, rebuilt / extended whenever the log grows ----------
 const fovs = [], stationMarks = [], colMarks = [], clouds = [];
-let traj = [], dist = [0], evs = [], T = 1, tDetect = 0, complete = false, nEvents = 0, nCol = 0;
+let traj = [], dist = [0], evs = [], T = 1, tDetect = 0, complete = false, nEvents = 0, nCol = 0, collisionsList = [];
 const tFov = document.getElementById("tFov"), tPts = document.getElementById("tPts"), tPathEl = document.getElementById("tPath");
 
 async function applyLog(lg) {
@@ -302,8 +304,13 @@ async function applyLog(lg) {
   }
   nEvents = lg.events.length;
   for (const c of lg.collisions.slice(nCol)) {
-    const m = new THREE.Mesh(new THREE.SphereGeometry(0.4, 16, 8), new THREE.MeshBasicMaterial({ color: 0xff2020 }));
-    m.position.set(c.at[0], c.at[1], c.at.length > 2 ? c.at[2] + 0.5 : 0.5); m.visible = false; scene.add(m); colMarks.push({ m, t: c.t });
+    // a marker that reads at hangar scale: red core, pulsing halo and a COLLISION label with the parts that touched
+    const m = new THREE.Group();
+    m.add(new THREE.Mesh(new THREE.SphereGeometry(0.35, 16, 8), new THREE.MeshBasicMaterial({ color: 0xff2020 })));
+    const halo = new THREE.Mesh(new THREE.SphereGeometry(1.5, 24, 12), new THREE.MeshBasicMaterial({ color: 0xff2020, transparent: true, opacity: 0.25, depthWrite: false }));
+    m.add(halo);
+    const lb = label("COLLISION", 0xff2020, 192); lb.scale.set(4.8, 1.2, 1); lb.position.z = 2.6; m.add(lb);
+    m.position.set(c.at[0], c.at[1], c.at.length > 2 ? c.at[2] : 0.5); m.visible = false; scene.add(m); colMarks.push({ m, halo, t: c.t });
   }
   nCol = lg.collisions.length;
   // new scan samples
@@ -316,11 +323,14 @@ async function applyLog(lg) {
   // timeline
   T = complete ? Math.max(lg.time_to_full_scan_s || 0, traj[traj.length - 1].t) : Math.max(1, lg.sim_time_known_s || 0);
   evs = [...lg.events.map(e => ({ t: e.t + (e.duration_s || 0), text: describe(e) })),
-    ...lg.collisions.map(c => ({ t: c.t, text: `<span class="col">COLLISION</span> ${c.robot} ${c.part || ""} with ${c.with}` })),
+    ...lg.collisions.map(c => ({ t: c.t, at: c.at, col: true,
+      text: `<span class="col">COLLISION</span> ${c.robot} ${c.part || ""} with ${c.with} <span class="k">(click to view)</span>` })),
     ...((lg.power || {}).charges || []).map(c => ({ t: c.t_start, text: `M1 docked to charge (${(c.duration_s / 60).toFixed(0)} min)` }))].sort((a, b) => a.t - b.t);
   document.getElementById("total").textContent = complete ? `${(lg.time_to_full_scan_s / 60).toFixed(1)} min (simulated)` : `running… ${fmt(T)} simulated so far`;
   document.getElementById("stations").textContent = complete ? lg.rover_stations : lg.events.filter(e => e.event === "station_scan").length;
-  document.getElementById("ncol").textContent = lg.collisions.length;
+  const nc = document.getElementById("ncol"); nc.textContent = lg.collisions.length;
+  nc.classList.toggle("has", lg.collisions.length > 0); nc.title = lg.collisions.length ? "Show the first collision" : "";
+  collisionsList = lg.collisions;
   shownEv = -1;
 }
 // point-cloud previews stream in the background (6 at a time), so the scene and timeline show at once
@@ -374,6 +384,16 @@ document.getElementById("tRoof").onchange = e => { const cp = e.target.checked ?
 vis("tTargets", () => [targets]);
 document.getElementById("tBig").onchange = e => Object.values(fixed).forEach(f => f.obj.userData.model.scale.setScalar(e.target.checked ? 3 : 1)); vis("tPath", () => [path, ...stationMarks]); vis("tLabels", () => [labels, roverLabel]);
 let follow = false;
+// fly the camera to a collision (from the run log or the collision count)
+function showCollision(at) {
+  follow = false; const z = at.length > 2 ? at[2] : 0.5;
+  controls.target.set(at[0], at[1], z); camera.position.set(at[0] - 12, at[1] - 16, z + 7);
+}
+document.getElementById("logrows").addEventListener("click", ev => {
+  const r = ev.target.closest(".colrow"); if (r) showCollision(r.dataset.at.split(",").map(Number));
+});
+document.getElementById("ncol").onclick = () => { if (collisionsList.length) { const c = collisionsList[0];
+  if (t < c.t) t = c.t; showCollision(c.at); } };
 for (const [id, cls] of [["mLegend", "show-legend"], ["mLog", "show-log"]])   // phone layout: one panel at a time
   document.getElementById(id).onclick = () => { const on = !document.body.classList.contains(cls);
     document.body.classList.remove("show-legend", "show-log"); if (on) document.body.classList.add(cls); };
@@ -430,7 +450,7 @@ function update() {
     const k = Math.min(1, Math.max(0, (t - p.t0) / Math.max(1e-6, p.t1 - p.t0)));
     c.geometry.setDrawRange(0, Math.floor(p.count * k)); c.visible = tPts.checked && k > 0;
   }
-  colMarks.forEach(c => c.m.visible = t >= c.t);
+  colMarks.forEach(c => { c.m.visible = t >= c.t; c.halo.scale.setScalar(1 + 0.25 * Math.sin(performance.now() / 250)); });
   const pw = log.power || {};
   document.getElementById("g1").style.width = (100 * soc(pw.M1_husky_soc || [], t)).toFixed(1) + "%";
   document.getElementById("g2").style.width = (100 * soc(pw.M1_faro_soc || [], t)).toFixed(1) + "%";
@@ -440,7 +460,12 @@ function update() {
   document.getElementById("time").textContent = `${fmt(t)} / ${fmt(T)}${complete ? "" : "+"}`;
   slider.value = Math.round(t / T * 1000);
   let n = 0; while (n < evs.length && evs[n].t <= t) n++;
-  if (n !== shownEv) { shownEv = n; document.getElementById("logrows").innerHTML = evs.slice(0, n).reverse().map(e => `<div><span class="t">${fmt(e.t)}</span>${e.text}</div>`).join(""); }
+  if (n !== shownEv) {   // collisions stay at the top of the log; click one to fly to it
+    shownEv = n; const shown = evs.slice(0, n).reverse(), row = e => e.col
+      ? `<div class="colrow" data-at="${e.at.join(",")}"><span class="t">${fmt(e.t)}</span>${e.text}</div>`
+      : `<div><span class="t">${fmt(e.t)}</span>${e.text}</div>`;
+    document.getElementById("logrows").innerHTML = [...shown.filter(e => e.col), ...shown.filter(e => !e.col)].map(row).join("");
+  }
 }
 
 function frame(now) {

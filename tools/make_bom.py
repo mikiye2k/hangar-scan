@@ -264,7 +264,7 @@ def writeup():
                           ["Shareable link", f"{LINK}: upload an STL, live or background mode, download the PLY and the run report"],
                           ["Sensor configuration file", "config/hardware.json in the repository"],
                           ["Local run", "README.md: pip install -r requirements.txt, then python run.py --object &lt;object.stl&gt; --out out/run1"],
-                          ["3-D simulation (rule 16)", "viewer/index.html: models, joints, planned and driven paths, fields of view, targets, collisions, battery"]],
+                          ["3-D simulation", "viewer/index.html: models, joints, planned and driven paths, fields of view, targets, collisions, battery"]],
                          [55 * mm, 195 * mm]))
     return s
 

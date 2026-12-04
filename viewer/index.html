@@ -344,7 +344,14 @@ vis("tTargets", () => [targets]);
 document.getElementById("tBig").onchange = e => Object.values(fixed).forEach(f => f.obj.userData.model.scale.setScalar(e.target.checked ? 3 : 1)); vis("tPath", () => [path, ...stationMarks]); vis("tLabels", () => [labels, roverLabel]);
 let follow = false;
 document.getElementById("camOver").onclick = () => { follow = false; camera.position.set(-70, -85, 60); controls.target.set(0, 0, 6); };
-document.getElementById("camRover").onclick = () => { follow = true; };
+// follow: aim at the middle of the rover (0.45 m up) from 3 m in front of it and to its right, so the
+// SICK, the Ouster and the FARO are all in view; the camera then keeps that offset as the rover drives
+const ROVER_MID = 0.45;
+document.getElementById("camRover").onclick = () => {
+  follow = true;
+  const r = roverAt(t), off = new THREE.Vector3(2.4, -1.8, 1.1).applyAxisAngle(new THREE.Vector3(0, 0, 1), r.yaw * Math.PI / 180);
+  controls.target.set(r.x, r.y, ROVER_MID); camera.position.copy(controls.target).add(off);
+};
 
 await applyLog(log);
 // live mode: keep pulling the log until the run is complete; playback is limited to the simulated time known so far
@@ -368,7 +375,10 @@ function update() {
     planLine.computeLineDistances();
   }
   planLine.visible = kp >= 0 && tPathEl.checked;
-  if (follow) controls.target.set(r.x, r.y, 1);
+  if (follow) {   // move the camera with the rover, keeping the angle the viewer chose
+    const nt = new THREE.Vector3(r.x, r.y, ROVER_MID);
+    camera.position.add(nt.clone().sub(controls.target)); controls.target.copy(nt);
+  }
   for (const f of Object.values(fixed)) f.obj.userData.mirror.rotation.y = 0;
   roverFaro.userData.mirror.rotation.y = 0;
   for (const f of fovs) {

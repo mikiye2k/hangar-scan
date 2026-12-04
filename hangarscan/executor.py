@@ -57,6 +57,7 @@ def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard
         k = rover_battery_h / rover_hw["battery_life_h"]
         rover_hw["battery_life_h"] = rover_battery_h
         rover_hw["battery_life_idle_h"] = rover_hw["battery_life_idle_h"] * k
+        rover_hw["battery_wh"] = rover_hw["battery_wh"] * k
         rover_hw["battery_charge_h"] = rover_hw["battery_charge_h"] * k
     sc = dict(site["scan"])
     sc.update(QUALITY[quality])
@@ -243,11 +244,23 @@ def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard
     st = {"xy": dock[:2].copy(), "yaw": float(site["rover"]["dock_yaw_deg"]), "t": t_detect, "min_clear": 1e9}
     traj.append({"t": round(st["t"], 2), "x": float(st["xy"][0]), "y": float(st["xy"][1]), "yaw": st["yaw"]})
     speed = rover_hw["cruise_speed_m_s"]
+    accel = rover_hw["max_accel_m_s2"]
+    turn_w, turn_a = np.radians(rover_hw["turn_rate_deg_s"]), rover_hw["max_angular_accel_rad_s2"]
+
+    def move_s(dist, v, a):
+        """Time for a move that starts and ends at rest: speed up at a, cruise at v, slow down at a."""
+        return dist / v + v / a if dist >= v * v / a else 2.0 * np.sqrt(dist / a)
     lidar = hw["sensors"]["ouster_os0_32"]
     loc_sigma = lidar["localization_sigma_m"]  # 3-D lidar scan matching against the hangar map
     # rule 3: the Husky and the rover's FARO run on batteries; fixed FARO units run on mains power
-    bat_plat = Battery("M1 Husky A200", rover_hw["battery_life_h"], rover_hw["battery_charge_h"],
-                       rover_hw.get("battery_life_idle_h"))
+    # the datasheet run times are for the Husky alone; the Ouster, SICK, Wi-Fi client and warning
+    # light also run from its battery
+    wh, acc_w = rover_hw["battery_wh"], sum(rover_hw["accessory_power_w"].values())
+    life = lambda h: wh / (wh / h + acc_w)
+    bat_plat = Battery("M1 Husky A200", life(rover_hw["battery_life_h"]), rover_hw["battery_charge_h"],
+                       life(rover_hw["battery_life_idle_h"]))
+    log(f"M1 battery: {wh:.0f} Wh with {acc_w:.1f} W of sensors and radio: {life(rover_hw['battery_life_h']):.2f} h "
+        f"driving, {life(rover_hw['battery_life_idle_h']):.2f} h standing")
     bat_scan = Battery("M1 FARO Focus", spec["battery_life_h"], spec["battery_charge_h"])
     batteries.update(M1_husky_soc=bat_plat, M1_faro_soc=bat_scan)
     reserve = rover_hw.get("battery_reserve_frac", 0.2)
@@ -301,13 +314,15 @@ def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard
                 break
             dyaw = (yaw - st["yaw"] + 180) % 360 - 180
             turn = abs(dyaw)
+            turn_s = move_s(np.radians(turn), turn_w, turn_a) if turn > 1e-6 else 0.0
+            drive_s = move_s(L, speed, accel) if L > 1e-6 else 0.0
             # the corners of the body sweep an arc while the rover turns on the spot
             for f in np.linspace(0, 1, max(2, int(turn / 10) + 1))[1:-1]:
                 p = a + err
                 hit, clr, what, part = checker.check(p[0], p[1], st["yaw"] + f * dyaw)
                 st["min_clear"] = min(st["min_clear"], clr)
                 if hit:
-                    collisions.append({"t": round(st["t"] + f * turn / rover_hw["turn_rate_deg_s"], 2),
+                    collisions.append({"t": round(st["t"] + f * turn_s, 2),
                                        "robot": "M1", "part": part, "with": what, "at": _r(p)})
             err_end = rng.normal(0, loc_sigma, 2)
             for s in np.linspace(0, 1, max(2, int(L / 0.25) + 1)):
@@ -315,17 +330,17 @@ def run(object_stl, hangar_stl, out_dir, seed=0, tilt_deg=0.0, quality="standard
                 hit, clr, what, part = checker.check(p[0], p[1], yaw)
                 st["min_clear"] = min(st["min_clear"], clr)
                 if hit:
-                    collisions.append({"t": round(st["t"] + turn / rover_hw["turn_rate_deg_s"] + s * L / speed, 2),
+                    collisions.append({"t": round(st["t"] + turn_s + s * drive_s, 2),
                                        "robot": "M1", "part": part, "with": what, "at": _r(p)})
             pa, pb = a + err, b + err_end  # true tyre tracks along this leg
             hit, clr, q = checker.check_tyres(pa, pb, yaw)
             st["min_clear"] = min(st["min_clear"], clr)
             if hit:
-                collisions.append({"t": round(st["t"] + turn / rover_hw["turn_rate_deg_s"], 2),
+                collisions.append({"t": round(st["t"] + turn_s, 2),
                                    "robot": "M1", "part": "wheel", "with": "object", "at": _r(q)})
             err = err_end
             done += L
-            st["t"] += L / speed + turn / rover_hw["turn_rate_deg_s"]
+            st["t"] += drive_s + turn_s
             st["yaw"] = yaw
             traj.append({"t": round(st["t"], 2), "x": float(b[0]), "y": float(b[1]), "yaw": yaw})
             st["xy"] = b

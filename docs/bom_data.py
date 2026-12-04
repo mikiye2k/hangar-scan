@@ -59,9 +59,10 @@ SECTIONS = [
          "<b>Justification:</b> The Husky carries the rover's FARO under the object, where no fixed scanner can see: the"
          ' bottom of the fuselage, the undersides of the wings and tail, and the lowest parts of the sides. It is 0.39 m'
          ' tall and rated for 75 kg, so the scanner, mast and lidars are well within its limits, and the scanner head at'
-         ' 0.90 m clears the wings. In the 787 run it made 20 stations and used about 10 % of its battery. The A200 is '
+         ' 0.90 m clears the wings. In the 787 run it made 20 stations and used about 13 % of its battery. The A200 is '
          "also the robot that Clearpath's official 3D models show, so the 3-D viewer shows the real robot.<br/><br/>The "
-         'disadvantage is run time: about 3 h on the standard lead-acid battery. For this reason, the rover checks its '
+         'disadvantage is run time: about 3 h on the standard lead-acid battery, and 2.4 h with the 39 W of sensors and radio '
+         'it also powers. For this reason, the rover checks its '
          'battery before every stop and charges at its dock when it needs to.<br/><br/><b>Price:</b> Clearpath no longer'
          ' sells the A200 new. A used A200 sold on eBay for $14,888 (best offer accepted). Low: a used university lab '
          'unit, listed at $10,500 on eBay. High: a new Husky at $19,000 to $24,000 (robozaps.com).'),

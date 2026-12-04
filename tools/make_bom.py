@@ -140,8 +140,9 @@ def assumptions():
         "with FARO. Second, the scan time uses 976,000 points per second, about half the datasheet maximum of 2 million, plus "
         "20 s per scan for start-up. Measure the real time per scan at the chosen quality setting. Third, the roof hangers and "
         "catwalk brackets are not designed yet; a structural engineer must check the loads and the attachment points. "
-        "Fourth, the Husky run time (3 h nominal) is for the stock lead-acid battery; the idle run time (8 h) and the charge "
-        "times of the Husky and the FARO are estimates, not datasheet values. Fifth, the rover lidar localization error "
+        "Fourth, the Husky run time (3 h nominal) is for the stock 480 Wh lead-acid battery with the Husky alone; the "
+        "simulation adds the 39 W that the Ouster, SICK, Wi-Fi client and warning light draw from it, which gives 2.4 h "
+        "driving. The idle run time (8 h) and the charge times of the Husky and the FARO are estimates, not datasheet values. Fifth, the rover lidar localization error "
         "of 3 cm is typical for scan matching against a known map, but it depends on how much of the hangar wall the lidar can "
         "see past the object.", body))
     s.append(Paragraph("Specifications in the simulation", h2))
@@ -189,7 +190,7 @@ def writeup():
         "radius that grows with the height of the surface, and the outline of the footprint, each outline cell with its outward "
         "direction. An outline cell counts as seen only from a station on its outward side. Cells that already face two or more "
         "fixed scanners at a view angle of 45 deg or less start as seen. The rover selects the station with the most unseen "
-        "cells for the time it takes to drive there and scan, drives there on an A* path with 1 m clearance from all sensed surfaces, scans "
+        "cells for the time it takes to drive there and scan, drives there on an A* path with 1 m clearance from all sensed surfaces (each drive and turn uses the Husky's acceleration limits of 3 m/s<super>2</super> and 6 rad/s<super>2</super> from Clearpath's controller settings), scans "
         "a window from -35 to +90 deg elevation, and adds what it sees to its map. Before each drive the lidar checks the path ahead; if the path is blocked, the rover stops and plans again. The plan has a budget of 20 stations or 1 h of rover work. Before each "
         "station the rover checks that it can drive there, scan and return to the dock with a 20 % battery reserve for the Husky "
         "and the FARO; if not, it docks and charges first. In the 787 run the rover made 20 stations and did not need to charge.", body))
@@ -224,8 +225,8 @@ def writeup():
         "after any impact to a mount or any change to the walls.", body))
     s.append(Paragraph("Test results", h2))
     s.append(Paragraph(
-        "On the Boeing 787-10 as placed in the STL, at standard density, the run took 24.2 min of simulated time and made "
-        "100.1 million points. Within 3 mm, the coverage is 57.0 %; within 10 mm, 98.4 %; within 100 mm, 99.5 %. The RMS "
+        "On the Boeing 787-10 as placed in the STL, at standard density, the run took 24.4 min of simulated time and made "
+        "100.1 million points. Within 3 mm, the coverage is 56.9 %; within 10 mm, 98.4 %; within 100 mm, 99.5 %. The RMS "
         "error of the points against the true surface is 1.46 mm. There were no collisions.", body))
     s.append(plain_table([["Test object (random position and heading, quick density)", "Within 3 mm", "Within 10 mm",
                            "Within 100 mm", "RMS", "Time"],

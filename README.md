@@ -16,7 +16,7 @@ are the rover's paths, and the labels mark the fixed scanners on the catwalks an
 
 Everything runs in simulation, but all the hardware is real products, modelled with
 their datasheet specifications. A standard 787 run finds the object, scans it and
-covers 98.4% of its surface within 10 mm in 24.2 minutes of simulated time, with no
+covers 98.4% of its surface within 10 mm in 24.4 minutes of simulated time, with no
 collisions.
 
 Live link: https://mikiye2k--hangar-scan-web.us-east.modal.run
@@ -48,11 +48,11 @@ At the position given in the STL (seed 0, standard quality):
 
 | | Result |
 |---|---|
-| Surface within 3 mm | 57.0% |
+| Surface within 3 mm | 56.9% |
 | Surface within 10 mm | 98.4% |
 | Surface within 100 mm | 99.5% |
 | Average point error (RMS) | 1.5 mm |
-| Time to full scan | 24.2 min |
+| Time to full scan | 24.4 min |
 | Collisions | 0 |
 
 ### Other shapes
@@ -133,7 +133,10 @@ are in [`docs/BOM_and_writeup.pdf`](docs/BOM_and_writeup.pdf).
    rover if a person comes too close. At each station the rover measures its
    position against the wall targets and then scans.
 5. **Battery check.** The Husky and the rover's FARO run on batteries. Their run
-   times are from the datasheets, and the charge times are estimates. Before each
+   times are from the datasheets, and the charge times are estimates. The Ouster,
+   SICK, Wi-Fi client and warning light draw 39 W from the Husky's 480 Wh battery,
+   which takes its run time from 3 h to 2.4 h. Drive and turn times use the Husky's
+   acceleration limits (3 m/s² and 6 rad/s²). Before each
    station the rover checks that it can drive there, scan, and return to its dock
    with 20% charge left. If it cannot, it charges first. The fixed scanners run on
    mains power.

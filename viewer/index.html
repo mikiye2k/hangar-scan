@@ -7,7 +7,7 @@
 <style>
   :root { --bg:#0f1216; --panel:#171b21ee; --line:#2a313b; --text:#e6e9ee; --muted:#9aa4b2; --accent:#f5b31a; }
   html,body { margin:0; height:100%; background:var(--bg); color:var(--text); font:13px/1.4 system-ui,Segoe UI,Roboto,sans-serif; overflow:hidden; }
-  #c { position:fixed; inset:0; }
+  #c { position:fixed; inset:0; width:100%; height:100%; display:block; }  /* CSS size = window; the drawing buffer is larger on high-DPI screens */
   .panel { position:fixed; background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:10px 12px; }
   #top { left:12px; top:12px; width:300px; }
   #top h1 { font-size:15px; margin:0 0 6px; }
@@ -27,6 +27,19 @@
   .gauge > i { display:block; height:100%; background:#4cc26b; }
   label { margin-right:10px; white-space:nowrap; }
   #loading { position:fixed; inset:0; display:grid; place-items:center; font-size:16px; color:var(--muted); }
+  .mob { display:none; }
+  /* phones: a compact header, the legend and the run log behind two buttons, the 3-D view in between */
+  @media (max-width: 700px) {
+    #top { left:8px; right:8px; top:8px; width:auto; padding:8px 10px; font-size:12px; }
+    #top h1 { font-size:13px; margin-bottom:2px; }
+    #top .gauge { height:6px; margin:2px 0 3px; }
+    #legend, #log { display:none; left:8px; right:8px; width:auto; top:auto; bottom:150px; max-height:42vh; overflow:auto; }
+    body.show-legend #legend, body.show-log #log { display:block; }
+    #bar { left:8px; right:8px; bottom:8px; gap:6px; padding:8px; }
+    #bar input[type=range] { min-width:100%; order:-1; }
+    #time { min-width:0; }
+    .mob { display:inline-block; }
+  }
 </style>
 <script type="importmap">
 { "imports": {
@@ -81,6 +94,8 @@
   <span id="time">0:00</span>
   <button id="camOver">Overview</button>
   <button id="camRover">Follow rover</button>
+  <button id="mLegend" class="mob">Legend</button>
+  <button id="mLog" class="mob">Log</button>
 </div>
 
 <script type="module">
@@ -109,6 +124,9 @@ scene.add(new THREE.HemisphereLight(0xffffff, 0x334455, 1.0));
 const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(40, -30, 80); scene.add(sun);
 function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
 addEventListener("resize", resize); resize();
+// the whole hangar in view: a tall, narrow (phone) screen needs the camera further back
+function overview() { const k = Math.max(1, 1.3 / camera.aspect); camera.position.set(-70 * k, -85 * k, 60 * k); controls.target.set(0, 0, 6); }
+overview();
 
 const SENSOR_COLOR = id => id.startsWith("R") ? 0xf08c2e : (id.startsWith("N") || id.startsWith("S")) ? 0x4aa3ff : id.startsWith("M") ? 0xff4d6d : 0xa77bf3;
 const loader = new STLLoader();
@@ -343,7 +361,10 @@ document.getElementById("tRoof").onchange = e => { const cp = e.target.checked ?
 vis("tTargets", () => [targets]);
 document.getElementById("tBig").onchange = e => Object.values(fixed).forEach(f => f.obj.userData.model.scale.setScalar(e.target.checked ? 3 : 1)); vis("tPath", () => [path, ...stationMarks]); vis("tLabels", () => [labels, roverLabel]);
 let follow = false;
-document.getElementById("camOver").onclick = () => { follow = false; camera.position.set(-70, -85, 60); controls.target.set(0, 0, 6); };
+for (const [id, cls] of [["mLegend", "show-legend"], ["mLog", "show-log"]])   // phone layout: one panel at a time
+  document.getElementById(id).onclick = () => { const on = !document.body.classList.contains(cls);
+    document.body.classList.remove("show-legend", "show-log"); if (on) document.body.classList.add(cls); };
+document.getElementById("camOver").onclick = () => { follow = false; overview(); };
 // follow: aim at the middle of the rover (0.45 m up) from 3 m in front of it and to its right, so the
 // SICK, the Ouster and the FARO are all in view; the camera then keeps that offset as the rover drives
 const ROVER_MID = 0.45;
